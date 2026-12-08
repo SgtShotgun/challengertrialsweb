@@ -348,492 +348,277 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function initPreviousEvents() {
+    async function initPreviousEvents() {
+        const API_BASE =
+            'https://determined-kore-challengertrials-f861d4c5.koyeb.app';
+
         const grid = document.getElementById('previous-events-list');
         const modal = document.getElementById('event-modal');
         const closeBtn = document.querySelector('.event-close-modal');
+
         const detailTag = document.getElementById('event-detail-tag');
         const detailTitle = document.getElementById('event-detail-title');
         const detailInfo = document.getElementById('event-detail-full-info');
 
-        if (!grid) return;
+        const historyToggle = document.getElementById('event-history-toggle');
+        const historyPanel = document.getElementById('event-history-panel');
+        const historyClose = document.getElementById('event-history-close');
+        const historyBackdrop = document.getElementById('event-history-backdrop');
 
-        const eventDataMap = {
-            3: {
-                tag: "Beta #3",
-                title: "Challenger Trials Beta 3",
-                description: "Pink Pilots take the crown in this intense Beta #3 event!",
-                winner: { name: "Pink Pilots", icon: "pink-pilots.png" },
-                games: [
-                    { name: "Spleef", icon: "spleef-icon.png" },
-                    { name: "Farm Rush", icon: "farmrush-icon.png" },
-                    { name: "Clockwork", icon: "clockwork-icon.png" },
-                    { name: "Parkour Pathway", icon: "parkour-icon.png" },
-                    { name: "Survival Games", icon: "survivalgames-icon.png" },
-                    { name: "Footrace", icon: "footrace-icon.png" },
-                    { name: "Capture the Flag", icon: "ctf-icon.png" },
-                    { name: "Finale", icon: "ct-crown.png" }
-                ],
-                teams: [
-                    { name: "Blue Beacons", color: "blue", icon: "blue-beacons.png", score: 20503, players: [
-                        { name: "DerGehasste", score: 1959 },
-                        { name: "Wo0o0o0ble_", score: 1761 },
-                        { name: "PizzaBuff", score: 1495 },
-                        { name: "zombreyy", score: 806 }
-                    ]},
-                    { name: "Pink Pilots", color: "pink", icon: "pink-pilots.png", score: 19282, players: [
-                        { name: "ThatzRed", score: 2093 },
-                        { name: "SpoonyTable", score: 2049 },
-                        { name: "ProfPie2000", score: 1949 },
-                        { name: "FishStride", score: 1742 }
-                    ]},
-                    { name: "Yellow Yetis", color: "yellow", icon: "yellow-yetis.png", score: 16850, players: [
-                        { name: "McHunt132", score: 2305 },
-                        { name: "CdogThePro", score: 1847 },
-                        { name: "Bluekwyrm", score: 1650 },
-                        { name: "LovefromNyxMC", score: 734 }
-                    ]},
-                    { name: "Cyan Cyclones", color: "cyan", icon: "cyan-cyclones.png", score: 16781, players: [
-                        { name: "HoodieDuck_", score: 2005 },
-                        { name: "Stehllar_", score: 1955 },
-                        { name: "PorcChrysus", score: 1773 },
-                        { name: "6ProUp4", score: 1126 }
-                    ]},
-                    { name: "Purple Pirates", color: "purple", icon: "purple-pirates.png", score: 16205, players: [
-                        { name: "Jokana_san", score: 1854 },
-                        { name: "FaZe_Bayern", score: 1788 },
-                        { name: "XclamationPoint", score: 1572 },
-                        { name: "pennycantread", score: 1468 }
-                    ]},
-                    { name: "Lime Lizards", color: "lime", icon: "lime-lizards.png", score: 16202, players: [
-                        { name: "Apples05", score: 2040 },
-                        { name: "Xpar17", score: 1594 },
-                        { name: "StarSnowLeopard", score: 1521 },
-                        { name: "WolfieLiam", score: 1211 }
-                    ]},
-                    { name: "Red Robots", color: "red", icon: "red-robots.png", score: 13495, players: [
-                        { name: "Skate8", score: 2123 },
-                        { name: "KubaBabilon", score: 1598 },
-                        { name: "CHALLY073763", score: 917 },
-                        { name: "_Butter_Boi_", score: 759 }
-                    ]},
-                    { name: "Orange Owls", color: "orange", icon: "orange-owls.png", score: 12907, players: [
-                        { name: "mintnhi", score: 2152 },
-                        { name: "RedTheCactus", score: 1449 },
-                        { name: "MrCakeness", score: 1406 },
-                        { name: "GeneralAlexMC", score: 1272 }
-                    ]}
-                ],
-                topPlayers: [
-                    { name: "McHunt132", score: 2305 },
-                    { name: "mintnhi", score: 2152 },
-                    { name: "Skate8", score: 2123 }
-                ]
-            },
-            1: {
-                tag: "Beta #1",
-                title: "Challenger Trials Beta 1",
-                description: "The FIRST Challenger Trials Beta event!",
-                winner: { name: "Blue Beacons", icon: "blue-beacons.png" },
-                games: [
-                    { name: "Clockwork", icon: "clockwork-icon.png" },
-                    { name: "Farm Rush", icon: "farmrush-icon.png" },
-                    { name: "Footrace", icon: "footrace-icon.png" },
-                    { name: "Parkour Pathway", icon: "parkour-icon.png" },
-                    { name: "Spleef", icon: "spleef-icon.png" },
-                    { name: "Survival Games", icon: "survivalgames-icon.png" },
-                    { name: "Capture the Flag", icon: "ctf-icon.png" },
-                    { name: "Finale", icon: "ct-crown.png" }
-                ],
-                teams: [
-                    { name: "Blue Beacons", color: "blue", icon: "blue-beacons.png", score: 25891, players: [
-                        { name: "madnes__", score: 1663 },
-                        { name: "nooobi", score: 2285 },
-                        { name: "Sacronix", score: 2980 },
-                        { name: "Snoae", score: 2243 }
-                    ]},
-                    { name: "Green Geese", color: "green", icon: "green-geese.png", score: 23114, players: [
-                        { name: "hiitzhunter", score: 2968 },
-                        { name: "SaltContent", score: 2572 },
-                        { name: "sandich", score: 1600 },
-                        { name: "Skate8", score: 2600 }
-                    ]},
-                    { name: "Cyan Cyclones", color: "cyan", icon: "cyan-cyclones.png", score: 20601, players: [
-                        { name: "Faistara", score: 2595 },
-                        { name: "g4vy", score: 1846 },
-                        { name: "itsnuku", score: 1829 },
-                        { name: "Kbelik", score: 1988 }
-                    ]},
-                    { name: "Orange Owls", color: "orange", icon: "orange-owls.png", score: 19695, players: [
-                        { name: "C12dawg", score: 1852 },
-                        { name: "QuartzIsCanon", score: 2237 },
-                        { name: "Wo0o0o0ble_", score: 2072 },
-                        { name: "WolfieLiam", score: 1759 }
-                    ]},
-                    { name: "Red Robots", color: "red", icon: "red-robots.png", score: 18614, players: [
-                        { name: "daneloldane", score: 1354 },
-                        { name: "Krumbld", score: 2257 },
-                        { name: "MiniBoru", score: 1502 },
-                        { name: "MrCakeness", score: 2310 }
-                    ]},
-                    { name: "Aqua Aliens", color: "aqua", icon: "aqua-aliens.png", score: 18578, players: [
-                        { name: "Chandiggitydog", score: 2286 },
-                        { name: "Ka1b23i", score: 974 },
-                        { name: "SpoonyTable", score: 2026 },
-                        { name: "TinyRiotx", score: 1482 }
-                    ]},
-                    { name: "Yellow Yetis", color: "yellow", icon: "yellow-yetis.png", score: 18517, players: [
-                        { name: "Ess4nce", score: 2124 },
-                        { name: "HoodieDuck_", score: 2204 },
-                        { name: "ItzChoco", score: 1887 },
-                        { name: "quizky", score: 1595 }
-                    ]},
-                    { name: "Pink Pilots", color: "pink", icon: "pink-pilots.png", score: 16079, players: [
-                        { name: "Percee_", score: 941 },
-                        { name: "PizzaBuff", score: 1815 },
-                        { name: "PorcChrysus", score: 2252 },
-                        { name: "ProfPie2000", score: 1832 }
-                    ]},
-                    { name: "Lime Lizards", color: "lime", icon: "lime-lizards.png", score: 15641, players: [
-                        { name: "DylanWMC", score: 1538 },
-                        { name: "McZeal", score: 1062 },
-                        { name: "Messyo", score: 2312 },
-                        { name: "xd_Bayern", score: 1774 }
-                    ]},
-                    { name: "Purple Pirates", color: "purple", icon: "purple-pirates.png", score: 10436, players: [
-                        { name: "CHALLY073763", score: 1130 },
-                        { name: "RedTheCactus", score: 983 },
-                        { name: "SlothRSR", score: 1161 },
-                        { name: "Stehllar_", score: 1873 }
-                    ]}
-                ],
-                topPlayers: [
-                    { name: "Sacronix", score: 2980 },
-                    { name: "hiitzhunter", score: 2968 },
-                    { name: "Skate8", score: 2600 }
-                ]
-            },
-            2: {
-                tag: "Beta #2",
-                title: "Challenger Trials Beta 2",
-                description: "The Aqua Aliens take the crown in this intense Beta #2 event!",
-                winner: { name: "Aqua Aliens", icon: "aqua-aliens.png" },
-                games: [
-                    { name: "Clockwork", icon: "clockwork-icon.png" },
-                    { name: "Farm Rush", icon: "farmrush-icon.png" },
-                    { name: "Survival Games", icon: "survivalgames-icon.png" },
-                    { name: "Spleef", icon: "spleef-icon.png" },
-                    { name: "Footrace", icon: "footrace-icon.png" },
-                    { name: "Parkour Pathway", icon: "parkour-icon.png" },
-                    { name: "Capture the Flag", icon: "ctf-icon.png" },
-                    { name: "Finale", icon: "ct-crown.png" }
-                ],
-                teams: [
-                    { name: "Aqua Aliens", color: "aqua", icon: "aqua-aliens.png", score: 27019, players: [
-                        { name: "EvilBuggyJman", score: 2349 },
-                        { name: "GGgamer73", score: 2289 },
-                        { name: "Wo0o0o0ble_", score: 2265 },
-                        { name: "vKairos", score: 2002 }
-                    ]},
-                    { name: "Red Robots", color: "red", icon: "red-robots.png", score: 22044, players: [
-                        { name: "BroWo9", score: 2666 },
-                        { name: "CHALLY073763", score: 1462 },
-                        { name: "HoodieDuck_", score: 2933 },
-                        { name: "KatsExistance", score: 2235 }
-                    ]},
-                    { name: "Pink Pilots", color: "pink", icon: "pink-pilots.png", score: 21786, players: [
-                        { name: "CxrtxR", score: 2991 },
-                        { name: "DerGehasste", score: 1823 },
-                        { name: "itsnuku", score: 1812 },
-                        { name: "madnes__", score: 1980 }
-                    ]},
-                    { name: "Yellow Yetis", color: "yellow", icon: "yellow-yetis.png", score: 20818, players: [
-                        { name: "Apples05", score: 1832 },
-                        { name: "WolfieLiam", score: 1711 },
-                        { name: "ekvyn", score: 1660 },
-                        { name: "hgsmallz", score: 2168 }
-                    ]},
-                    { name: "Cyan Cyclones", color: "cyan", icon: "cyan-cyclones.png", score: 20482, players: [
-                        { name: "Sacronix", score: 2916 },
-                        { name: "VelvetAshes", score: 2745 },
-                        { name: "_Butter_Boi_", score: 1135 },
-                        { name: "quizky", score: 2063 }
-                    ]},
-                    { name: "Purple Pirates", color: "purple", icon: "purple-pirates.png", score: 17971, players: [
-                        { name: "Chandiggitydog", score: 2210 },
-                        { name: "PorcChrysus", score: 2001 },
-                        { name: "ThatzRed", score: 1958 },
-                        { name: "victoriaskye", score: 1344 }
-                    ]},
-                    { name: "Green Geese", color: "green", icon: "green-geese.png", score: 16918, players: [
-                        { name: "GeneralAlexMC", score: 959 },
-                        { name: "ImElz", score: 1800 },
-                        { name: "Redd2", score: 1867 },
-                        { name: "sturmcheese", score: 1671 }
-                    ]},
-                    { name: "Orange Owls", color: "orange", icon: "orange-owls.png", score: 14847, players: [
-                        { name: "Ess4nce", score: 1889 },
-                        { name: "TinyRiotx", score: 1710 },
-                        { name: "geeyeah", score: 641 },
-                        { name: "xd_Bayern", score: 1553 }
-                    ]},
-                    { name: "Lime Lizards", color: "lime", icon: "lime-lizards.png", score: 14400, players: [
-                        { name: "6ProUp4", score: 1013 },
-                        { name: "McHunt132", score: 2350 },
-                        { name: "McZeal", score: 1277 },
-                        { name: "pennycantread", score: 1621 }
-                    ]},
-                    { name: "Blue Beacons", color: "blue", icon: "blue-beacons.png", score: 14190, players: [
-                        { name: "GD_Balun123", score: 693 },
-                        { name: "ItsNitroTiger_", score: 1918 },
-                        { name: "SpoonyTable", score: 2146 },
-                        { name: "Xpar17", score: 1544 }
-                    ]}
-                ],
-                topPlayers: [
-                    { name: "CxrtxR", score: 2991 },
-                    { name: "HoodieDuck_", score: 2933 },
-                    { name: "Sacronix", score: 2916 }
-                ]
-            },
-            4: {
-                tag: "CT 4B",
-                title: "Challenger Trials CT 4B",
-                description: "Purple Pirates dominate in CT 4B!",
-                winner: { name: "Purple Pirates", icon: "purple-pirates.png" },
-                games: [
-                    { name: "Clockwork", icon: "clockwork-icon.png" },
-                    { name: "Farm Rush", icon: "farmrush-icon.png" },
-                    { name: "Spleef", icon: "spleef-icon.png" },
-                    { name: "Footrace", icon: "footrace-icon.png" },
-                    { name: "Parkour Pathway", icon: "parkour-icon.png" },
-                    { name: "Survival Games", icon: "survivalgames-icon.png" },
-                    { name: "Capture the Flag", icon: "ctf-icon.png" }
-                ],
-                teams: [
-                    { name: "Purple Pirates", color: "purple", icon: "purple-pirates.png", score: 23122, players: [
-                        { name: "ProfPie2000", score: 3407 },
-                        { name: "Konzid", score: 2914 },
-                        { name: "egguv", score: 2427 },
-                        { name: "SlothRSR", score: 1675 }
-                    ]},
-                    { name: "Blue Beacons", color: "blue", icon: "blue-beacons.png", score: 21711, players: [
-                        { name: "SouperLucky_", score: 2708 },
-                        { name: "SpoonyTable", score: 2650 },
-                        { name: "Wo0o0o0ble_", score: 2340 },
-                        { name: "zombreyy", score: 1441 }
-                    ]},
-                    { name: "Pink Pilots", color: "pink", icon: "pink-pilots.png", score: 21053, players: [
-                        { name: "ThatzRed", score: 2930 },
-                        { name: "DerGehasste", score: 2885 },
-                        { name: "FishStride", score: 2557 },
-                        { name: "CHALLY073763", score: 1756 }
-                    ]},
-                    { name: "Cyan Cyclones", color: "cyan", icon: "cyan-cyclones.png", score: 19327, players: [
-                        { name: "BoboRozo", score: 2583 },
-                        { name: "avologi", score: 2311 },
-                        { name: "De3J", score: 2204 },
-                        { name: "McZeal", score: 1676 }
-                    ]},
-                    { name: "Aqua Aliens", color: "aqua", icon: "aqua-aliens.png", score: 19019, players: [
-                        { name: "HoodieDuck_", score: 3258 },
-                        { name: "FaZe_Bayern", score: 2324 },
-                        { name: "S0ssy", score: 1969 },
-                        { name: "DylanWMC", score: 1937 }
-                    ]},
-                    { name: "Orange Owls", color: "orange", icon: "orange-owls.png", score: 18518, players: [
-                        { name: "Snoae", score: 2988 },
-                        { name: "MrCakeness", score: 2445 },
-                        { name: "Krumbld", score: 1823 },
-                        { name: "GeneralAlexMC", score: 1375 }
-                    ]},
-                    { name: "Red Robots", color: "red", icon: "red-robots.png", score: 16095, players: [
-                        { name: "TSM_Fire", score: 2686 },
-                        { name: "SimplyAlexiss", score: 2068 },
-                        { name: "Bluekwyrm", score: 1478 },
-                        { name: "GD_Balun123", score: 665 }
-                    ]},
-                    { name: "Yellow Yetis", color: "yellow", icon: "yellow-yetis.png", score: 14485, players: [
-                        { name: "itsnuku", score: 1847 },
-                        { name: "star_ish", score: 1740 },
-                        { name: "Swifyz", score: 1426 },
-                        { name: "MineyLO", score: 1107 }
-                    ]},
-                    { name: "Lime Lizards", color: "lime", icon: "lime-lizards.png", score: 14471, players: [
-                        { name: "Skate8", score: 2558 },
-                        { name: "NotHydra_", score: 1643 },
-                        { name: "only_chance", score: 1624 },
-                        { name: "Skwishywishy", score: 1080 }
-                    ]},
-                    { name: "Green Geese", color: "green", icon: "green-geese.png", score: 13662, players: [
-                        { name: "mintnhi", score: 2401 },
-                        { name: "pennycantread", score: 2079 },
-                        { name: "slushydealer", score: 2044 },
-                        { name: "BlueBen8", score: 937 }
-                    ]}
-                ],
-                topPlayers: [
-                    { name: "HoodieDuck_", score: 3258 },
-                    { name: "ProfPie2000", score: 3407 },
-                    { name: "Snoae", score: 2988 }
-                ]
-            }
+        if (!grid || !modal) return;
+
+        // Team IDs are matched to your existing image filenames.
+        const teamIcons = {
+            purple: 'purple-pirates.png',
+            blue: 'blue-beacons.png',
+            pink: 'pink-pilots.png',
+            cyan: 'cyan-cyclones.png',
+            aqua: 'aqua-aliens.png',
+            orange: 'orange-owls.png',
+            red: 'red-robots.png',
+            yellow: 'yellow-yetis.png',
+            lime: 'lime-lizards.png',
+            green: 'green-geese.png'
         };
 
-        for (let i = 4; i >= 1; i--) {
-            let eventData;
-            
-            if (eventDataMap[i]) {
-                eventData = eventDataMap[i];
-                eventData.id = i;
-            } else {
-                eventData = {
-                    id: i,
-                    tag: `Beta #${i}`,
-                    title: `Challenger Trials Beta ${i}`,
-                    description: "Event information coming soon! Stay tuned for actual results and standings.",
-                    placeholder: true
-                };
-            }
-
-            const card = document.createElement('div');
-            card.className = 'event-card';
-            
-            let winnerInfo = '<span>Details coming soon...</span>';
-            if (eventData.winner) {
-                winnerInfo = `
-                    <img src="${eventData.winner.icon}" alt="${eventData.winner.name}" class="winner-icon">
-                    <span>Winner: ${eventData.winner.name}</span>
-                `;
-            }
-
-            card.innerHTML = `
-                <div class="event-card-header">
-                    <div class="event-info">
-                        <span class="event-tag">${eventData.tag}</span>
-                        <h3 class="event-title">${eventData.title}</h3>
-                    </div>
-                    <div class="event-winner-brief">
-                        ${winnerInfo}
-                    </div>
-                </div>
-            `;
-
-            card.addEventListener('click', () => {
-                detailTag.textContent = eventData.tag;
-                detailTitle.textContent = eventData.title;
-                
-                if (eventData.placeholder) {
-                    detailInfo.innerHTML = `
-                        <div class="event-detail-grid">
-                            <div class="event-detail-section">
-                                <h3><span class="icon">🏆</span> Top Teams</h3>
-                                <p>Data will be updated shortly.</p>
-                            </div>
-                            <div class="event-detail-section">
-                                <h3><span class="icon">👤</span> Top Players</h3>
-                                <p>Data will be updated shortly.</p>
-                            </div>
-                        </div>
-                    `;
-                } else {
-                    let teamStandingsHtml = eventData.teams.map((team, idx) => `
-                        <div class="mini-standing-row">
-                            <span class="rank">${idx + 1}${idx === 0 ? 'st' : idx === 1 ? 'nd' : idx === 2 ? 'rd' : 'th'}</span>
-                            <div class="team-name color-${team.color}">
-                                <img src="${team.icon}" alt="${team.name}" class="mini-team-icon">
-                                <span>${team.name}</span>
-                            </div>
-                            <span class="points">${team.score.toLocaleString()}</span>
-                        </div>
-                    `).join('');
-
-                    let topPlayersHtml = eventData.topPlayers.map((player, idx) => `
-                        <div class="mini-indiv-row">
-                            <span class="rank">${idx + 1}${idx === 0 ? 'st' : idx === 1 ? 'nd' : idx === 2 ? 'rd' : 'th'}</span>
-                            <span class="player-name ${player.name.length > 12 ? 'long-name' : ''}">${player.name}</span>
-                            <span class="points">${player.score.toLocaleString()}</span>
-                        </div>
-                    `).join('');
-
-                    let fullStandingsHtml = eventData.teams.map(team => {
-                        const playerHtml = team.players.map(p => {
-                            const pData = playerData.find(pd => pd.name.toLowerCase() === p.name.toLowerCase());
-                            const uuid = pData ? pData.uuid : 'steve';
-                            const faceUrl = `https://mc-heads.net/avatar/${uuid}/32`;
-                            return `
-                                <div class="player-score-item">
-                                    <div class="player-name-face">
-                                        <img src="${faceUrl}" alt="${p.name}" class="mini-player-face" onerror="this.src='https://mc-heads.net/avatar/steve/32'">
-                                        <span class="${p.name.length > 12 ? 'long-name' : ''}">${p.name}</span>
-                                    </div>
-                                    <strong>${p.score.toLocaleString()}</strong>
-                                </div>
-                            `;
-                        }).join('');
-
-                        return `
-                            <div class="event-detail-section">
-                                <h3 class="team-header-with-icon">
-                                    <img src="${team.icon}" alt="${team.name}" class="mini-team-icon-header">
-                                    <span>${team.name} - ${team.score.toLocaleString()}</span>
-                                </h3>
-                                <div class="player-score-grid">
-                                    ${playerHtml}
-                                </div>
-                            </div>
-                        `;
-                    }).join('');
-
-                    let gamesHtml = "";
-                    if (eventData.games) {
-                        gamesHtml = eventData.games.map((game, idx) => `
-                            <div class="game-icon-wrapper" data-game-name="${game.name}"><img src="${game.icon}" alt="${game.name}"></div>
-                            ${idx < eventData.games.length - 1 ? '<div class="game-icon-wrapper arrow">→</div>' : ''}
-                        `).join('');
-                    }
-
-                    detailInfo.innerHTML = `
-                        <div class="event-detail-section">
-                            <h3><span class="icon">🎮</span> Games Played</h3>
-                            <div class="games-sequence">
-                                ${gamesHtml}
-                            </div>
-                        </div>
-                        <div class="event-detail-grid">
-                            <div class="event-detail-section">
-                                <h3><span class="icon">🏆</span> Team Standings</h3>
-                                <div class="mini-standings-list">
-                                    ${teamStandingsHtml}
-                                </div>
-                            </div>
-                            <div class="event-detail-section">
-                                <h3><span class="icon">👤</span> Individual Top 3</h3>
-                                <div class="mini-indiv-list">
-                                    ${topPlayersHtml}
-                                </div>
-                            </div>
-                        </div>
-                        <div class="event-full-standings">
-                            <h3><span class="icon">📊</span> Detailed Standings</h3>
-                            <div class="full-standings-grid">
-                                ${fullStandingsHtml}
-                            </div>
-                        </div>
-                    `;
-                }
-
-                modal.style.display = 'block';
-                document.body.style.overflow = 'hidden';
-            });
-
-            grid.appendChild(card);
+        function getEventId(event) {
+            return event.event_id ?? event.id ?? event.active_event_id;
         }
 
-        closeBtn.addEventListener('click', () => {
+        function getEventTitle(event) {
+            return event.plain_display_name
+                || event.display_name
+                || event.event_name
+                || event.name
+                || `Event ${getEventId(event) ?? ''}`;
+        }
+
+        function getEventDate(event) {
+            const date = event.event_date || event.started_at || event.created_at;
+
+            if (!date) return 'Date unavailable';
+
+            const parsedDate = new Date(date);
+
+            if (Number.isNaN(parsedDate.getTime())) {
+                return String(date);
+            }
+
+            return parsedDate.toLocaleDateString();
+        }
+
+        function getTeamIcon(teamId) {
+            if (!teamId) return null;
+
+            const normalizedId = String(teamId)
+                .toLowerCase()
+                .replace(/\s+/g, '-')
+                .replace(/-.*$/, '');
+
+            return teamIcons[normalizedId] || null;
+        }
+
+        function openHistoryPanel() {
+            historyPanel?.classList.add('open');
+            historyBackdrop?.classList.add('open');
+            historyPanel?.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeHistoryPanel() {
+            historyPanel?.classList.remove('open');
+            historyBackdrop?.classList.remove('open');
+            historyPanel?.setAttribute('aria-hidden', 'true');
+        }
+
+        historyToggle?.addEventListener('click', openHistoryPanel);
+        historyClose?.addEventListener('click', closeHistoryPanel);
+        historyBackdrop?.addEventListener('click', closeHistoryPanel);
+
+        // Display unavailable historical information without inventing scores.
+        function showUnderConstruction(title, description) {
+            const section = document.createElement('section');
+            section.className = 'event-detail-section';
+
+            const heading = document.createElement('h3');
+            heading.textContent = title;
+
+            const message = document.createElement('div');
+            message.className = 'event-under-construction';
+            message.textContent = 'UNDER CONSTRUCTION — ' + description;
+
+            section.appendChild(heading);
+            section.appendChild(message);
+
+            return section;
+        }
+
+        function openEvent(event, isCurrent = false) {
+            detailTag.textContent = isCurrent
+                ? 'Currently Active'
+                : getEventDate(event);
+
+            detailTitle.textContent = getEventTitle(event);
+
+            detailInfo.innerHTML = '';
+
+            detailInfo.appendChild(
+                showUnderConstruction(
+                    '🏆 Team Standings',
+                    'Historical team scores are not available yet.'
+                )
+            );
+
+            detailInfo.appendChild(
+                showUnderConstruction(
+                    '👤 Player Leaderboard',
+                    'Historical player scores are not available yet.'
+                )
+            );
+
+            detailInfo.appendChild(
+                showUnderConstruction(
+                    '🎮 Games Played',
+                    'Historical game order and results are not available yet.'
+                )
+            );
+
+            if (isCurrent) {
+                const currentMessage = document.createElement('p');
+                currentMessage.textContent =
+                    'This is the active event. Current standings are available in the Live tab.';
+
+                detailInfo.prepend(currentMessage);
+            }
+
+            modal.style.display = 'block';
+            document.body.style.overflow = 'hidden';
+
+            closeHistoryPanel();
+        }
+
+        function createEventCard(event, isCurrent = false) {
+            const card = document.createElement('div');
+            card.className = 'event-card';
+
+            const header = document.createElement('div');
+            header.className = 'event-card-header';
+
+            const info = document.createElement('div');
+            info.className = 'event-info';
+
+            const tag = document.createElement('span');
+            tag.className = 'event-tag';
+            tag.textContent = isCurrent ? 'LIVE EVENT' : getEventDate(event);
+
+            const title = document.createElement('h3');
+            title.className = 'event-title';
+            title.textContent = getEventTitle(event);
+
+            info.appendChild(tag);
+            info.appendChild(title);
+
+            const winnerInfo = document.createElement('div');
+            winnerInfo.className = 'event-winner-brief';
+
+            const winnerId = event.winner_team_id;
+            const winnerIcon = getTeamIcon(winnerId);
+
+            if (winnerIcon) {
+                const icon = document.createElement('img');
+                icon.src = winnerIcon;
+                icon.alt = 'Winning team';
+                icon.className = 'winner-icon';
+
+                const crown = document.createElement('span');
+                crown.textContent = '👑';
+
+                winnerInfo.appendChild(crown);
+                winnerInfo.appendChild(icon);
+            } else {
+                winnerInfo.textContent = isCurrent
+                    ? 'Currently active'
+                    : 'Results unavailable';
+            }
+
+            header.appendChild(info);
+            header.appendChild(winnerInfo);
+
+            const status = document.createElement('span');
+            status.className = 'event-history-status';
+            status.textContent = isCurrent ? 'LIVE' : 'VIEW EVENT';
+
+            card.appendChild(header);
+            card.appendChild(status);
+
+            card.addEventListener('click', () => {
+                openEvent(event, isCurrent);
+            });
+
+            return card;
+        }
+
+        async function loadEvents() {
+            grid.innerHTML = '<p>Loading events...</p>';
+
+            try {
+                const [currentResponse, previousResponse] = await Promise.all([
+                    fetch(`${API_BASE}/event/current`),
+                    fetch(`${API_BASE}/events/previous`)
+                ]);
+
+                let currentEvent = null;
+                let previousEvents = [];
+
+                if (currentResponse.ok) {
+                    const currentData = await currentResponse.json();
+                    currentEvent = currentData.event || currentData;
+                }
+
+                if (previousResponse.ok) {
+                    const previousData = await previousResponse.json();
+
+                    previousEvents = Array.isArray(previousData)
+                        ? previousData
+                        : previousData.events || [];
+                }
+
+                grid.innerHTML = '';
+
+                // Show the active event first.
+                if (currentEvent) {
+                    grid.appendChild(createEventCard(currentEvent, true));
+                }
+
+                // The API already returns previous events newest first.
+                previousEvents.forEach(event => {
+                    grid.appendChild(createEventCard(event));
+                });
+
+                if (!currentEvent && previousEvents.length === 0) {
+                    grid.innerHTML = '<p>No events are currently available.</p>';
+                }
+
+            } catch (error) {
+                console.error('Unable to load event history:', error);
+                grid.innerHTML =
+                    '<p>Unable to load events. Please try again later.</p>';
+            }
+        }
+
+        closeBtn?.addEventListener('click', () => {
             modal.style.display = 'none';
             document.body.style.overflow = 'auto';
         });
+
+        // Close the event modal when clicking its backdrop.
+        modal.addEventListener('click', event => {
+            if (event.target === modal) {
+                modal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            }
+        });
+
+        loadEvents();
     }
 
     async function updateLiveStandings() {

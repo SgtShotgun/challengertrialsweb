@@ -1,14 +1,41 @@
 import os
-import mysql.connector
-from dotenv import load_dotenv
 from pathlib import Path
 
-load_dotenv()
+import mysql.connector
+from dotenv import load_dotenv
 
+
+# ============================================================
+# ENVIRONMENT CONFIGURATION
+# ============================================================
+
+# Load the .env file located in the same directory as database.py
 BASE_DIR = Path(__file__).resolve().parent
 ENV_PATH = BASE_DIR / ".env"
 
+load_dotenv(dotenv_path=ENV_PATH)
+
 def get_connection():
+
+    required_variables = [
+        "host",
+        "user",
+        "port",
+        "password",
+        "database"
+    ]
+
+    missing = [
+        variable
+        for variable in required_variables
+        if os.getenv(variable) is None
+    ]
+
+    if missing:
+        raise RuntimeError(
+            f"Missing database environment variables: {', '.join(missing)}"
+        )
+    
     return mysql.connector.connect(
         host=os.getenv("host"),
         user=os.getenv("user"),
@@ -18,94 +45,281 @@ def get_connection():
     )
 
 
-def fetch_all(query, params=None):
-    conn = get_connection()
+# ============================================================
+# GENERIC QUERY HELPERS
+# ============================================================
+
+def fetch_all(conn, query: str, params=()):
+    cursor = conn.cursor(dictionary=True)
 
     try:
-        cursor = conn.cursor(dictionary=True)
-        cursor.execute(query, params or ())
-        rows = cursor.fetchall()
-        cursor.close()
-        return rows
+        cursor.execute(query, params)
+        return cursor.fetchall()
 
     finally:
-        conn.close()
+        cursor.close()
 
-def fetch_all(conn, query: str):
-    # dictionary=True -> avoids tuple unpacking, gives you clean dicts like:
+
+def fetch_one(conn, query: str, params=()):
+    """
+    Executes a SELECT query and returns one row as a dictionary.
+    Returns None if no row is found.
+    """
+
     cursor = conn.cursor(dictionary=True)
-    cursor.execute(query)
-    rows = cursor.fetchall()
-    cursor.close()
-    conn.commit()
-    return rows
 
-def fetch_active_teams(conn):
-    return fetch_all(conn, """
-        SELECT team_id, display_name, color, score
-        FROM active_teams
-        ORDER BY score DESC
-    """)
+    try:
+        cursor.execute(query, params)
+        return cursor.fetchone()
 
-def fetch_active_participants(conn):
-    return fetch_all(conn, """
-        SELECT participant_uuid, team_id, ign, score
-        FROM active_participants
-        ORDER BY score DESC
-    """)
+    finally:
+        cursor.close()
 
-def fetch_in_game_teams(conn):
-    return fetch_all(conn, """
-        SELECT team_id, session_id, game_score
-        FROM in_game_teams
-        ORDER BY game_score DESC
-    """)
 
-def fetch_in_game_participants(conn):
-    return fetch_all(conn, """
-        SELECT participant_uuid, session_id, game_score
-        FROM in_game_participants
-        ORDER BY game_score DESC
-    """)
+# ============================================================
+# EVENT INFORMATION
+# ============================================================
 
 def fetch_current_event(conn):
-    cursor = conn.cursor(dictionary=True)
+    query = """
+        SELECT
+            id,
+            plain_display_name,
+            component_display_name,
+            event_date,
+            created_at,
+            modified_at,
+            started_at,
+            ended_at,
+            winner_team_id,
+            canonical,
+            standings_version
 
-    cursor.execute("""
-        SELECT id, plain_display_name, component_display_name,
-        event_date, created_at, modified_at,
-        started_at, ended_at, winner_team_id,
-        canonical, standings_version
         FROM event_info
-        WHERE canonical = TRUE AND started_at IS NOT NULL
-        ORDER BY CASE WHEN ended_at IS NULL THEN 0 ELSE 1
-        END, started_at DESC LIMIT 1
-    """)
 
-    event = cursor.fetchall()
-    cursor.close()
+        WHERE canonical = TRUE
+
+        ORDER BY
+            (
+                id = (
+                    SELECT active_event_id
+                    FROM system_state
+                    WHERE id = 1
+                )
+            ) DESC,
+            event_date DESC,
+            started_at DESC,
+            created_at DESC
+
+        LIMIT 1
+    """
+
+    return fetch_one(conn, query)
+
 
 def fetch_previous_events(conn, current_event_id=None):
-    cursor = conn.cursor(dictionary=True)
+    query = """
+        SELECT
+            id,
+            plain_display_name,
+            component_display_name,
+            event_date,
+            created_at,
+            started_at,
+            ended_at,
+            winner_team_id,
+            standings_version
 
-    cursor.execute("""
-        SELECT id, plain_display_name, component_display_name,
-        event_date, started_at, ended_at, winner_team_id,
-        standings_version
-        FROM event_info WHERE canonical = TRUE AND (%s IS NULL OR id != %s)
-        ORDER BY event_date DESC, started_at DESC
-    """, (current_event_id, current_event_id))
+        FROM event_info
 
-    events = cursor.fetchall()
-    cursor.close()
+        WHERE canonical = TRUE
+          AND (%s IS NULL OR id != %s)
 
-    return events
+        ORDER BY
+            event_date DESC,
+            started_at DESC,
+            created_at DESC
+    """
 
-def fetch_active_version(conn):
-    cursor = conn.cursor()
-    cursor.execute("SELECT active_version FROM system_state WHERE id = 1")
-    (version,) = cursor.fetchone()
-    cursor.close()
-    # without this line, you will keep reading the same snapshot and no changes will be reflected in the display
-    conn.commit()
-    return version
+    return fetch_all(
+        conn,
+        query,
+        (current_event_id, current_event_id)
+    )
+
+
+def fetch_event_teams(conn, event_id):
+    query = """
+        SELECT
+            event_id,
+            team_id,
+            display_name,
+            color
+
+        FROM event_teams
+
+        WHERE event_id = %s
+
+        ORDER BY display_name ASC
+    """
+
+    return fetch_all(conn, query, (event_id,))
+
+
+def fetch_event_participants(conn, event_id):
+    query = """
+        SELECT
+            ep.event_id,
+            ep.participant_uuid,
+            ep.team_id,
+            ep.substitute,
+            p.ign
+
+        FROM event_participants ep
+
+        JOIN all_players p
+            ON p.uuid = ep.participant_uuid
+
+        WHERE ep.event_id = %s
+
+        ORDER BY p.ign ASC
+    """
+
+    return fetch_all(conn, query, (event_id,))
+
+
+def fetch_event_game_sessions(conn, event_id):
+    query = """
+        SELECT
+            id,
+            event_id,
+            game_type,
+            config_file,
+            mode,
+            multiplier,
+            session_undone,
+            start_time,
+            end_time
+
+        FROM game_sessions
+
+        WHERE event_id = %s
+
+        ORDER BY start_time DESC
+    """
+
+    return fetch_all(conn, query, (event_id,))
+
+
+# ============================================================
+# ACTIVE STANDINGS
+# ============================================================
+
+def fetch_active_teams(conn):
+    query = """
+        SELECT
+            team_id,
+            display_name,
+            color,
+            score
+
+        FROM active_teams
+
+        ORDER BY score DESC
+    """
+
+    return fetch_all(conn, query)
+
+
+def fetch_active_participants(conn):
+    query = """
+        SELECT
+            participant_uuid,
+            team_id,
+            ign,
+            score
+
+        FROM active_participants
+
+        ORDER BY score DESC
+    """
+
+    return fetch_all(conn, query)
+
+
+# ============================================================
+# IN-GAME STANDINGS
+# ============================================================
+
+def fetch_in_game_teams(conn):
+    query = """
+        SELECT
+            ig.team_id,
+            ig.session_id,
+            ig.game_score,
+            at.display_name,
+            at.color
+
+        FROM in_game_teams ig
+
+        JOIN active_teams at
+            ON at.team_id = ig.team_id
+
+        ORDER BY ig.game_score DESC
+    """
+
+    return fetch_all(conn, query)
+
+
+def fetch_in_game_participants(conn):
+    query = """
+        SELECT
+            ig.participant_uuid,
+            ig.session_id,
+            ig.game_score,
+            ap.team_id,
+            ap.ign
+
+        FROM in_game_participants ig
+
+        JOIN active_participants ap
+            ON ap.participant_uuid = ig.participant_uuid
+
+        ORDER BY ig.game_score DESC
+    """
+
+    return fetch_all(conn, query)
+
+
+# ============================================================
+# LIVE STANDINGS SELECTION
+# ============================================================
+
+def fetch_live_standings(conn):
+    event = fetch_current_event(conn)
+
+    if event is None:
+        return {
+            "event": None,
+            "score_type": None,
+            "teams": [],
+            "participants": []
+        }
+
+    in_game_participants = fetch_in_game_participants(conn)
+
+    if len(in_game_participants) > 0:
+
+        return {
+            "event": event,
+            "score_type": "in_game",
+            "teams": fetch_in_game_teams(conn),
+            "participants": in_game_participants
+        }
+
+    return {
+        "event": event,
+        "score_type": "active",
+        "teams": fetch_active_teams(conn),
+        "participants": fetch_active_participants(conn)
+    }

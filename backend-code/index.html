@@ -507,9 +507,24 @@
                 </div>
 
                 <div class="previous-events-section">
-                    <h2 class="section-title">Previous Events</h2>
-                    <div id="previous-events-list" class="events-list">
-                    </div>
+                    <button id="event-history-toggle" class="event-history-toggle" type="button">
+                        Event History
+                    </button>
+
+                    <div id="event-history-backdrop" class="event-history-backdrop"></div>
+
+                    <aside id="event-history-panel" class="event-history-panel">
+                        <div class="event-history-header">
+                            <h2>Event History</h2>
+                            <button id="event-history-close" type="button" aria-label="Close event history">
+                                &times;
+                            </button>
+                        </div>
+
+                        <div id="previous-events-list" class="events-list">
+                            <p>Loading events...</p>
+                        </div>
+                    </aside>
                 </div>
             </div>
         </section>

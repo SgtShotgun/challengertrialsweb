@@ -1552,3 +1552,24 @@ footer {
 .players-grid {
     margin-top: 20px; /* Adjust margin after search bar */
 }
+
+.event-history-status {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 4px 8px;
+    border: 1px solid var(--gold);
+    border-radius: 5px;
+    color: var(--gold);
+    font-size: 0.75rem;
+    font-weight: bold;
+}
+
+.event-under-construction {
+    padding: 16px;
+    margin: 12px 0;
+    border: 1px dashed var(--gold);
+    border-radius: 8px;
+    text-align: center;
+    color: var(--gold);
+    background: rgba(255, 255, 255, 0.03);
+}

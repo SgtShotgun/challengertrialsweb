@@ -150,29 +150,6 @@ def fetch_active_canonical_event(conn, active_event_id):
 
     return fetch_one(conn, query, (active_event_id,))
 
-def fetch_latest_canonical_event(conn):
-    query = """
-        SELECT
-            id,
-            plain_display_name,
-            component_display_name,
-            event_date,
-            created_at,
-            modified_at,
-            started_at,
-            ended_at,
-            winner_team_id,
-            canonical,
-            standings_version
-        FROM event_info
-        WHERE canonical = TRUE
-        ORDER BY
-            event_date DESC,
-            started_at DESC,
-            created_at DESC
-        LIMIT 1
-    """
-
 def fetch_previous_events(conn, current_event_id=None):
     query = """
         SELECT
@@ -365,7 +342,7 @@ def fetch_live_standings(conn):
 
     active_event_id = system_state["active_event_id"]
 
-    # An active event must also be canonical.
+    # Check whether the active event is canonical.
     if active_event_id is not None:
         event = fetch_active_canonical_event(
             conn,
@@ -375,7 +352,7 @@ def fetch_live_standings(conn):
         if event is not None:
             in_game_participants = fetch_in_game_participants(conn)
 
-            if len(in_game_participants) > 0:
+            if in_game_participants:
                 return {
                     "status": "live",
                     "event": event,
@@ -392,8 +369,8 @@ def fetch_live_standings(conn):
                 "participants": fetch_active_participants(conn)
             }
 
-    # No active canonical event: show the most recent canonical event.
-    event = fetch_latest_canonical_event(conn)
+    # No active canonical event: use the existing event-selection logic.
+    event = fetch_current_event(conn)
 
     if event is None:
         return {

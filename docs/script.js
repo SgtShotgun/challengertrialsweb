@@ -383,7 +383,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const gameIcons = {
             clockwork: 'clockwork-icon.png',
-            footrace: 'footrace-icon.png',
+            foot_race: 'footrace-icon.png',
             survival_games: 'survivalgames-icon.png',
             farm_rush: 'farmrush-icon.png',
             spleef: 'spleef-icon.png',

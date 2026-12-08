@@ -238,6 +238,32 @@ def fetch_event_game_sessions(conn, event_id):
 
     return fetch_all(conn, query, (event_id,))
 
+def fetch_event_team_standings(conn, event_id):
+    query = """
+        SELECT
+            et.team_id,
+            et.display_name,
+            et.color,
+            COUNT(DISTINCT ep.participant_uuid) AS participant_count
+
+        FROM event_teams et
+
+        INNER JOIN event_participants ep
+            ON ep.team_id = et.team_id
+            AND ep.event_id = et.event_id
+
+        WHERE et.event_id = %s
+
+        GROUP BY
+            et.team_id,
+            et.display_name,
+            et.color
+
+        ORDER BY et.display_name
+    """
+
+    return fetch_all(conn, query, (event_id,))
+
 
 # ============================================================
 # ACTIVE STANDINGS
@@ -245,7 +271,7 @@ def fetch_event_game_sessions(conn, event_id):
 
 def fetch_active_teams(conn, event_id):
     query = """
-        SELECT
+        SELECT DISTINCT
             at.team_id,
             at.display_name,
             at.color,
@@ -253,12 +279,10 @@ def fetch_active_teams(conn, event_id):
 
         FROM active_teams at
 
-        WHERE EXISTS (
-            SELECT 1
-            FROM event_participants ep
-            WHERE ep.event_id = %s
-              AND ep.team_id = at.team_id
-        )
+        INNER JOIN event_participants ep
+            ON ep.team_id = at.team_id
+
+        WHERE ep.event_id = %s
 
         ORDER BY at.score DESC
     """

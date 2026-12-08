@@ -227,18 +227,13 @@ def fetch_event_game_sessions(conn, event_id):
             id,
             event_id,
             game_type,
-            config_file,
-            mode,
-            multiplier,
-            session_undone,
-            start_time,
-            end_time
-
+            start_time
         FROM game_sessions
-
         WHERE event_id = %s
-
-        ORDER BY start_time DESC
+          AND session_undone = FALSE
+        ORDER BY
+            start_time ASC,
+            id ASC
     """
 
     return fetch_all(conn, query, (event_id,))

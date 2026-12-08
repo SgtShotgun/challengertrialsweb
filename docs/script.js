@@ -733,6 +733,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 throw new Error('Unexpected /live response format');
             }
 
+            // Hide every team card before displaying event participants.
+            const allTeamCards = grid.querySelectorAll('.team-card-score');
+
+            allTeamCards.forEach(card => {
+                card.classList.add('team-not-in-event');
+            });
+
             // Determine which score field to use.
             const scoreField = data.score_type === 'in_game'
                 ? 'game_score'
@@ -766,6 +773,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 );
 
                 if (!teamCard) return;
+
+                // This team belongs to the current event, so display it.
+                teamCard.classList.remove('team-not-in-event');
 
                 // Update team name.
                 const nameElement = teamCard.querySelector('h3');

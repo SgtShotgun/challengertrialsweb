@@ -116,6 +116,64 @@ def fetch_current_event(conn):
 
     return fetch_one(conn, query)
 
+def fetch_system_state(conn):
+    query = """
+        SELECT
+            state,
+            active_event_id
+        FROM system_state
+        WHERE id = 1
+    """
+
+    return fetch_one(conn, query)
+
+def fetch_active_canonical_event(conn, active_event_id):
+    if active_event_id is None:
+        return None
+
+    query = """
+        SELECT
+            id,
+            plain_display_name,
+            component_display_name,
+            event_date,
+            created_at,
+            modified_at,
+            started_at,
+            ended_at,
+            winner_team_id,
+            canonical,
+            standings_version
+        FROM event_info
+        WHERE id = %s
+          AND canonical = TRUE
+        LIMIT 1
+    """
+
+    return fetch_one(conn, query, (active_event_id,))
+
+def fetch_latest_canonical_event(conn):
+    query = """
+        SELECT
+            id,
+            plain_display_name,
+            component_display_name,
+            event_date,
+            created_at,
+            modified_at,
+            started_at,
+            ended_at,
+            winner_team_id,
+            canonical,
+            standings_version
+        FROM event_info
+        WHERE canonical = TRUE
+        ORDER BY
+            event_date DESC,
+            started_at DESC,
+            created_at DESC
+        LIMIT 1
+    """
 
 def fetch_previous_events(conn, current_event_id=None):
     query = """
@@ -296,30 +354,63 @@ def fetch_in_game_participants(conn):
 # ============================================================
 
 def fetch_live_standings(conn):
-    event = fetch_current_event(conn)
+    system_state = fetch_system_state(conn)
 
-    if event is None:
+    # No system state is available.
+    if system_state is None:
         return {
+            "status": "no_event",
             "event": None,
             "score_type": None,
             "teams": [],
             "participants": []
         }
 
-    in_game_participants = fetch_in_game_participants(conn)
+    # Check whether an event is currently active and canonical.
+    if system_state["state"] == "event":
+        event = fetch_active_canonical_event(
+            conn,
+            system_state["active_event_id"]
+        )
 
-    if len(in_game_participants) > 0:
+        if event is not None:
+            in_game_participants = fetch_in_game_participants(conn)
 
+            if len(in_game_participants) > 0:
+                return {
+                    "status": "live",
+                    "event": event,
+                    "score_type": "in_game",
+                    "teams": fetch_in_game_teams(conn),
+                    "participants": in_game_participants
+                }
+
+            return {
+                "status": "live",
+                "event": event,
+                "score_type": "active",
+                "teams": fetch_active_teams(conn),
+                "participants": fetch_active_participants(conn)
+            }
+
+    # No active canonical event: fall back to the latest canonical event.
+    event = fetch_latest_canonical_event(conn)
+
+    if event is None:
         return {
-            "event": event,
-            "score_type": "in_game",
-            "teams": fetch_in_game_teams(conn),
-            "participants": in_game_participants
+            "status": "no_event",
+            "event": None,
+            "score_type": None,
+            "teams": [],
+            "participants": []
         }
 
+    # Historical scores are not implemented yet.
+    # Return event roster information without pretending it contains scores.
     return {
+        "status": "under_construction",
         "event": event,
-        "score_type": "active",
-        "teams": fetch_active_teams(conn),
-        "participants": fetch_active_participants(conn)
+        "score_type": None,
+        "teams": fetch_event_teams(conn, event["id"]),
+        "participants": fetch_event_participants(conn, event["id"])
     }

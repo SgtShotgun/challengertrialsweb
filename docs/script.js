@@ -524,17 +524,24 @@ document.addEventListener('DOMContentLoaded', () => {
             const winnerIcon = getTeamIcon(winnerId);
 
             if (winnerIcon) {
+                const iconWrapper = document.createElement('div');
+                iconWrapper.className = 'winner-icon-wrapper';
+
                 const icon = document.createElement('img');
                 icon.src = winnerIcon;
                 icon.alt = 'Winning team';
                 icon.className = 'winner-icon';
 
-                const crown = document.createElement('span');
-                crown.textContent = '👑';
+                const crown = document.createElement('img');
+                crown.src = 'favicon.png';
+                crown.alt = 'Winner';
+                crown.className = 'winner-crown';
 
-                winnerInfo.appendChild(crown);
-                winnerInfo.appendChild(icon);
-            } else {
+                iconWrapper.appendChild(icon);
+                iconWrapper.appendChild(crown);
+                winnerInfo.appendChild(iconWrapper);
+            }
+            else {
                 winnerInfo.textContent = isCurrent
                     ? 'Currently active'
                     : 'Results unavailable';
@@ -622,103 +629,158 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function updateLiveStandings() {
-        const API_URL = 'https://challengertrialsweb.onrender.com';
+        const API_URL = 'https://challengertrialsweb.onrender.com/live';
         const grid = document.querySelector('.teams-grid');
+
         if (!grid) return;
-        
+
         try {
-            const response = await fetch(API_URL);
-            if (!response.ok) throw new Error('API request failed');
-            
+            const response = await fetch(API_URL, {
+                cache: 'no-store'
+            });
+
+            if (!response.ok) {
+                throw new Error(`API request failed: ${response.status}`);
+            }
+
             const data = await response.json();
-            
-            data.sort((a, b) => b.total_score - a.total_score);
-            
-            data.forEach((team, index) => {
-                const teamCard = document.querySelector(`.team-card-score.team-${team.team_id}`);
-                
-                if (teamCard) {
-                    const oldCrown = teamCard.querySelector('.team-crown');
-                    if (oldCrown) oldCrown.remove();
 
-                    if (team.winner || team.is_winner || (team.team_id === 'blue' && team.total_score === 9171)) {
-                        const crown = document.createElement('img');
-                        crown.src = 'ct-crown.png';
-                        crown.className = 'team-crown';
-                        crown.alt = 'Champion Crown';
-                        teamCard.prepend(crown);
-                    }
+            if (!Array.isArray(data.teams) ||
+                !Array.isArray(data.participants)) {
+                throw new Error('Unexpected /live response format');
+            }
 
-                    teamCard.querySelector('.score-main').textContent = team.total_score.toLocaleString();
-                    
-                    const playerList = teamCard.querySelector('.player-list');
-                    if (playerList && team.players) {
-                        playerList.innerHTML = team.players.map(p => {
-                            const pData = playerData.find(pd => pd.name.toLowerCase() === p.name.toLowerCase());
-                            const uuid = p.uuid || (pData ? pData.uuid : 'steve');
-                            const faceUrl = `https://mc-heads.net/avatar/${uuid}/24`;
-                            return `
-                                <div class="live-player-row">
-                                    <img src="${faceUrl}" alt="${p.name}" class="live-player-face" onerror="this.src='https://mc-heads.net/avatar/steve/24'">
-                                    <span class="${p.name.length > 12 ? 'long-name' : ''}">${p.name}: ${p.score.toLocaleString()}</span>
-                                </div>
-                            `;
-                        }).join('');
-                    }
+            // Determine which score field to use.
+            const scoreField = data.score_type === 'in_game'
+                ? 'game_score'
+                : 'score';
 
-                    grid.appendChild(teamCard);
+            // Group participants by team.
+            const participantsByTeam = new Map();
+
+            data.participants.forEach(participant => {
+                const teamId = String(participant.team_id);
+
+                if (!participantsByTeam.has(teamId)) {
+                    participantsByTeam.set(teamId, []);
                 }
-            });
-        } catch (error) {
-            console.warn('Live standings API error or not available. Sorting existing cards by static scores.');
-            
-            const cards = Array.from(grid.querySelectorAll('.team-card-score'));
-            cards.sort((a, b) => {
-                const scoreA = parseInt(a.querySelector('.score-main').textContent.replace(/,/g, '')) || 0;
-                const scoreB = parseInt(b.querySelector('.score-main').textContent.replace(/,/g, '')) || 0;
-                return scoreB - scoreA;
+
+                participantsByTeam.get(teamId).push(participant);
             });
 
-            cards.forEach((card, index) => {
-                const oldCrown = card.querySelector('.team-crown');
-                if (oldCrown) oldCrown.remove();
+            // Sort teams by their current score.
+            const sortedTeams = [...data.teams].sort(
+                (a, b) =>
+                    Number(b[scoreField] ?? 0) -
+                    Number(a[scoreField] ?? 0)
+            );
 
-                const teamName = card.querySelector('h3').textContent;
-                if (teamName === "Pink Pilots") {
+            sortedTeams.forEach(team => {
+                const teamCard = Array.from(
+                    grid.querySelectorAll('.team-card-score')
+                ).find(card =>
+                    card.classList.contains(`team-${team.team_id}`)
+                );
+
+                if (!teamCard) return;
+
+                // Update team name.
+                const nameElement = teamCard.querySelector('h3');
+
+                if (nameElement && team.display_name) {
+                    nameElement.textContent = team.display_name;
+                }
+
+                // Update team score.
+                const scoreElement = teamCard.querySelector('.score-main');
+
+                if (scoreElement) {
+                    scoreElement.textContent =
+                        Number(team[scoreField] ?? 0).toLocaleString();
+                }
+
+                // Update winner crown.
+                const oldCrown = teamCard.querySelector('.team-crown');
+
+                if (oldCrown) {
+                    oldCrown.remove();
+                }
+
+                if (
+                    data.event &&
+                    data.event.winner_team_id === team.team_id
+                ) {
                     const crown = document.createElement('img');
+
                     crown.src = 'ct-crown.png';
                     crown.className = 'team-crown';
                     crown.alt = 'Champion Crown';
-                    card.prepend(crown);
+
+                    teamCard.prepend(crown);
                 }
 
-                const playerList = card.querySelector('.player-list');
+                // Get this team's participants and sort by score.
+                const teamParticipants = (
+                    participantsByTeam.get(String(team.team_id)) || []
+                )
+                    .sort(
+                        (a, b) =>
+                            Number(b[scoreField] ?? 0) -
+                            Number(a[scoreField] ?? 0)
+                    )
+                    .slice(0, 4);
+
+                // Rebuild the player list.
+                const playerList = teamCard.querySelector('.player-list');
+
                 if (playerList) {
-                    const players = Array.from(playerList.querySelectorAll('p, .live-player-row'));
-                    playerList.innerHTML = players.map(pElement => {
-                        const text = pElement.textContent;
-                        let name, score;
-                        if (text.includes(':')) {
-                            [name, score] = text.split(':').map(s => s.trim());
-                        } else {
-                            name = text.trim();
-                            score = null;
+                    playerList.innerHTML = '';
+
+                    teamParticipants.forEach(participant => {
+                        const row = document.createElement('div');
+                        row.className = 'live-player-row';
+
+                        const face = document.createElement('img');
+                        face.className = 'live-player-face';
+                        face.alt = participant.ign;
+
+                        const uuid = participant.participant_uuid;
+
+                        face.src = uuid
+                            ? `https://mc-heads.net/avatar/${encodeURIComponent(uuid)}/24`
+                            : 'https://mc-heads.net/avatar/steve/24';
+
+                        face.onerror = function () {
+                            this.onerror = null;
+                            this.src = 'https://mc-heads.net/avatar/steve/24';
+                        };
+
+                        const playerName = document.createElement('span');
+                        playerName.textContent =
+                            `${participant.ign}: ${Number(
+                                participant[scoreField] ?? 0
+                            ).toLocaleString()}`;
+
+                        if (participant.ign.length > 12) {
+                            playerName.classList.add('long-name');
                         }
-                        
-                        const pData = playerData.find(pd => pd.name.toLowerCase() === name.toLowerCase());
-                        const uuid = pData ? pData.uuid : 'steve';
-                        const faceUrl = `https://mc-heads.net/avatar/${uuid}/24`;
-                        return `
-                            <div class="live-player-row">
-                                <img src="${faceUrl}" alt="${name}" class="live-player-face" onerror="this.src='https://mc-heads.net/avatar/steve/24'">
-                                <span class="${name.length > 12 ? 'long-name' : ''}">${name}${score ? ': ' + score : ''}</span>
-                            </div>
-                        `;
-                    }).join('');
+
+                        row.appendChild(face);
+                        row.appendChild(playerName);
+                        playerList.appendChild(row);
+                    });
                 }
-                
-                grid.appendChild(card);
+
+                // Move the card into its new standings position.
+                grid.appendChild(teamCard);
             });
+
+            console.log(
+                `Live standings updated (${data.score_type} mode).`
+            );
+
+        } catch (error) {
+            console.error('Unable to update live standings:', error);
         }
     }
 });

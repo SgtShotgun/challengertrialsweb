@@ -243,43 +243,52 @@ def fetch_event_game_sessions(conn, event_id):
 # ACTIVE STANDINGS
 # ============================================================
 
-def fetch_active_teams(conn):
+def fetch_active_teams(conn, event_id):
     query = """
         SELECT
-            team_id,
-            display_name,
-            color,
-            score
+            at.team_id,
+            at.display_name,
+            at.color,
+            at.score
 
-        FROM active_teams
+        FROM active_teams at
 
-        ORDER BY score DESC
+        WHERE EXISTS (
+            SELECT 1
+            FROM event_participants ep
+            WHERE ep.event_id = %s
+              AND ep.team_id = at.team_id
+        )
+
+        ORDER BY at.score DESC
     """
 
-    return fetch_all(conn, query)
+    return fetch_all(conn, query, (event_id,))
 
-
-def fetch_active_participants(conn):
+def fetch_active_participants(conn, event_id):
     query = """
         SELECT
-            participant_uuid,
-            team_id,
-            ign,
-            score
+            ap.participant_uuid,
+            ap.team_id,
+            ap.ign,
+            ap.score
 
-        FROM active_participants
+        FROM active_participants ap
 
-        ORDER BY score DESC
+        INNER JOIN event_participants ep
+            ON ep.participant_uuid = ap.participant_uuid
+            AND ep.event_id = %s
+
+        ORDER BY ap.score DESC
     """
 
-    return fetch_all(conn, query)
-
+    return fetch_all(conn, query, (event_id,))
 
 # ============================================================
 # IN-GAME STANDINGS
 # ============================================================
 
-def fetch_in_game_teams(conn):
+def fetch_in_game_teams(conn, event_id):
     query = """
         SELECT
             ig.team_id,
@@ -293,13 +302,20 @@ def fetch_in_game_teams(conn):
         JOIN active_teams at
             ON at.team_id = ig.team_id
 
+        WHERE EXISTS (
+            SELECT 1
+            FROM event_participants ep
+            WHERE ep.event_id = %s
+              AND ep.team_id = ig.team_id
+        )
+
         ORDER BY ig.game_score DESC
     """
 
-    return fetch_all(conn, query)
+    return fetch_all(conn, query, (event_id,))
 
 
-def fetch_in_game_participants(conn):
+def fetch_in_game_participants(conn, event_id):
     query = """
         SELECT
             ig.participant_uuid,
@@ -313,11 +329,14 @@ def fetch_in_game_participants(conn):
         JOIN active_participants ap
             ON ap.participant_uuid = ig.participant_uuid
 
+        INNER JOIN event_participants ep
+            ON ep.participant_uuid = ig.participant_uuid
+            AND ep.event_id = %s
+
         ORDER BY ig.game_score DESC
     """
 
-    return fetch_all(conn, query)
-
+    return fetch_all(conn, query, (event_id,))
 
 # ============================================================
 # LIVE STANDINGS SELECTION
@@ -345,14 +364,14 @@ def fetch_live_standings(conn):
         )
 
         if event is not None:
-            in_game_participants = fetch_in_game_participants(conn)
+            in_game_participants = fetch_in_game_participants(conn, event["id"])
 
             if in_game_participants:
                 return {
                     "status": "live",
                     "event": event,
                     "score_type": "in_game",
-                    "teams": fetch_in_game_teams(conn),
+                    "teams": fetch_in_game_teams(conn, event["id"]),
                     "participants": in_game_participants
                 }
 
@@ -360,8 +379,8 @@ def fetch_live_standings(conn):
                 "status": "live",
                 "event": event,
                 "score_type": "active",
-                "teams": fetch_active_teams(conn),
-                "participants": fetch_active_participants(conn)
+                "teams": fetch_active_teams(conn, event["id"]),
+                "participants": fetch_active_participants(conn, event["id"])
             }
 
     # No active canonical event: use the existing event-selection logic.

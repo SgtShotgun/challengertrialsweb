@@ -622,7 +622,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function updateLiveStandings() {
-        const API_URL = 'https://determined-kore-challengertrials-f861d4c5.koyeb.app/teams';
+        const API_URL = 'https://challengertrialsweb.onrender.com';
         const grid = document.querySelector('.teams-grid');
         if (!grid) return;
         

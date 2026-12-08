@@ -1060,10 +1060,30 @@ body.no-animations .tab-content {
     color: var(--gold-light);
 }
 
+.winner-icon-wrapper {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .winner-icon {
     width: 40px;
     height: 40px;
     object-fit: contain;
+}
+
+.winner-crown {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
 }
 
 .event-card-body {

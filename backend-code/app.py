@@ -97,6 +97,11 @@ def get_current_event():
                 "error": "No canonical event found"
             }), 404
 
+        event["games"] = database.fetch_event_game_sessions(
+            conn,
+            event["id"]
+        )
+
         return jsonify(make_json_safe(event))
 
     except Exception:
@@ -126,6 +131,12 @@ def get_previous_events():
             conn,
             current_id
         )
+
+        for event in events:
+            event["games"] = database.fetch_event_game_sessions(
+                conn,
+                event["id"]
+            )
 
         return jsonify(make_json_safe(events))
 

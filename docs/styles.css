@@ -1593,3 +1593,46 @@ footer {
     color: var(--gold);
     background: rgba(255, 255, 255, 0.03);
 }
+
+.game-order-flow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 18px;
+    padding: 15px;
+}
+
+.game-order-icon {
+    width: 64px;
+    height: 64px;
+    object-fit: contain;
+    border-radius: 8px;
+    transition: transform 0.2s ease;
+}
+
+.game-order-icon:hover {
+    transform: scale(1.12);
+}
+
+.game-order-arrow {
+    font-size: 1.8rem;
+    color: var(--text-color, white);
+    opacity: 0.7;
+}
+
+@media (max-width: 600px) {
+    .game-order-flow {
+        gap: 8px;
+    }
+
+    .game-order-icon {
+        width: 48px;
+        height: 48px;
+    }
+
+    .game-order-arrow {
+        font-size: 1.3rem;
+    }
+}

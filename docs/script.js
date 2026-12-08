@@ -381,6 +381,17 @@ document.addEventListener('DOMContentLoaded', () => {
             green: 'green-geese.png'
         };
 
+        const gameIcons = {
+            clockwork: 'clockwork-icon.png',
+            footrace: 'footrace-icon.png',
+            survival_games: 'survivalgames-icon.png',
+            farm_rush: 'farmrush-icon.png',
+            spleef: 'spleef-icon.png',
+            parkour_pathway: 'parkour-icon.png',
+            capture_the_flag: 'ctf-icon.png',
+            colossal_combat: 'ct-crown.png'
+        };
+
         function getEventId(event) {
             return event.event_id ?? event.id ?? event.active_event_id;
         }
@@ -452,6 +463,81 @@ document.addEventListener('DOMContentLoaded', () => {
             return section;
         }
 
+        function createGameOrderSection(games) {
+            const section = document.createElement('section');
+            section.className = 'event-detail-section';
+
+            const heading = document.createElement('h3');
+            heading.textContent = '🎮 Game Order';
+
+            section.appendChild(heading);
+
+            const flow = document.createElement('div');
+            flow.className = 'game-order-flow';
+
+            if (!Array.isArray(games) || games.length === 0) {
+                const message = document.createElement('p');
+                message.className = 'no-data';
+                message.textContent = 'No game order available for this event.';
+
+                section.appendChild(message);
+                return section;
+            }
+
+            let displayedGames = 0;
+
+            games.forEach(game => {
+                const gameKey = String(game.game_type || '')
+                    .trim()
+                    .toLowerCase()
+                    .replace(/-/g, '_');
+
+                const iconFile = gameIcons[gameKey];
+
+                // Skip game types that do not have a mapped icon.
+                if (!iconFile) {
+                    console.warn('No icon mapped for game type:', game.game_type);
+                    return;
+                }
+
+                // Add an arrow between game icons.
+                if (displayedGames > 0) {
+                    const arrow = document.createElement('span');
+                    arrow.className = 'game-order-arrow';
+                    arrow.textContent = '→';
+                    arrow.setAttribute('aria-hidden', 'true');
+
+                    flow.appendChild(arrow);
+                }
+
+                const icon = document.createElement('img');
+                icon.className = 'game-order-icon';
+                icon.src = iconFile;
+                icon.alt = `Game ${displayedGames + 1}`;
+                icon.title = `Game ${displayedGames + 1}`;
+
+                icon.onerror = function () {
+                    this.style.display = 'none';
+                };
+
+                flow.appendChild(icon);
+                displayedGames++;
+            });
+
+            if (displayedGames === 0) {
+                const message = document.createElement('p');
+                message.className = 'no-data';
+                message.textContent = 'Game icons are not available for this event.';
+
+                section.appendChild(message);
+                return section;
+            }
+
+            section.appendChild(flow);
+
+            return section;
+        }
+
         function openEvent(event, isCurrent = false) {
             detailTag.textContent = isCurrent
                 ? 'Currently Active'
@@ -476,10 +562,7 @@ document.addEventListener('DOMContentLoaded', () => {
             );
 
             detailInfo.appendChild(
-                showUnderConstruction(
-                    '🎮 Games Played',
-                    'Historical game order and results are not available yet.'
-                )
+                createGameOrderSection(event.games)
             );
 
             if (isCurrent) {

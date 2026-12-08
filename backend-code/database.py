@@ -119,12 +119,10 @@ def fetch_current_event(conn):
 def fetch_system_state(conn):
     query = """
         SELECT
-            state,
             active_event_id
         FROM system_state
         WHERE id = 1
     """
-
     return fetch_one(conn, query)
 
 def fetch_active_canonical_event(conn, active_event_id):
@@ -356,7 +354,6 @@ def fetch_in_game_participants(conn):
 def fetch_live_standings(conn):
     system_state = fetch_system_state(conn)
 
-    # No system state is available.
     if system_state is None:
         return {
             "status": "no_event",
@@ -366,11 +363,13 @@ def fetch_live_standings(conn):
             "participants": []
         }
 
-    # Check whether an event is currently active and canonical.
-    if system_state["state"] == "event":
+    active_event_id = system_state["active_event_id"]
+
+    # An active event must also be canonical.
+    if active_event_id is not None:
         event = fetch_active_canonical_event(
             conn,
-            system_state["active_event_id"]
+            active_event_id
         )
 
         if event is not None:
@@ -393,7 +392,7 @@ def fetch_live_standings(conn):
                 "participants": fetch_active_participants(conn)
             }
 
-    # No active canonical event: fall back to the latest canonical event.
+    # No active canonical event: show the most recent canonical event.
     event = fetch_latest_canonical_event(conn)
 
     if event is None:
@@ -405,8 +404,6 @@ def fetch_live_standings(conn):
             "participants": []
         }
 
-    # Historical scores are not implemented yet.
-    # Return event roster information without pretending it contains scores.
     return {
         "status": "under_construction",
         "event": event,

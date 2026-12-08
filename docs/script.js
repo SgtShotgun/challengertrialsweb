@@ -350,7 +350,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function initPreviousEvents() {
         const API_BASE =
-            'https://determined-kore-challengertrials-f861d4c5.koyeb.app';
+            'https://challengertrialsweb.onrender.com';
 
         const grid = document.getElementById('previous-events-list');
         const modal = document.getElementById('event-modal');

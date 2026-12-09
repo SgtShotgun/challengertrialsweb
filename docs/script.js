@@ -537,6 +537,157 @@ document.addEventListener('DOMContentLoaded', () => {
 
             return section;
         }
+        
+        function createTeamParticipationSection(event) {
+            const section = document.createElement('section');
+            section.className = 'event-detail-section';
+
+            const heading = document.createElement('h3');
+            heading.textContent = '🏆 Participating Teams';
+            section.appendChild(heading);
+
+            const teams = Array.isArray(event.teams) ? event.teams : [];
+
+            if (teams.length === 0) {
+                const message = document.createElement('p');
+                message.className = 'no-data';
+                message.textContent = 'No team information available.';
+                section.appendChild(message);
+                return section;
+            }
+
+            const teamList = document.createElement('div');
+            teamList.className = 'historical-team-list';
+
+            teams.forEach(team => {
+                const row = document.createElement('div');
+                row.className = 'historical-team-row';
+
+                const iconFile = getTeamIcon(team.team_id);
+
+                if (iconFile) {
+                    const icon = document.createElement('img');
+                    icon.src = iconFile;
+                    icon.alt = '';
+                    icon.className = 'historical-team-icon';
+                    row.appendChild(icon);
+                }
+
+                const name = document.createElement('span');
+                name.className = 'historical-team-name';
+                name.textContent = team.display_name || team.team_id;
+
+                const count = document.createElement('span');
+                count.className = 'historical-team-count';
+                count.textContent =
+                    `${team.participant_count ?? 0} players`;
+
+                row.appendChild(name);
+                row.appendChild(count);
+                teamList.appendChild(row);
+            });
+
+            section.appendChild(teamList);
+            return section;
+        }
+
+
+        function createPlayerRosterSection(event) {
+            const section = document.createElement('section');
+            section.className = 'event-detail-section';
+
+            const heading = document.createElement('h3');
+            heading.textContent = '👤 Player Roster';
+            section.appendChild(heading);
+
+            const participants = Array.isArray(event.participants)
+                ? event.participants
+                : [];
+
+            const teams = Array.isArray(event.teams) ? event.teams : [];
+
+            if (participants.length === 0) {
+                const message = document.createElement('p');
+                message.className = 'no-data';
+                message.textContent = 'No player information available.';
+                section.appendChild(message);
+                return section;
+            }
+
+            const participantsByTeam = new Map();
+
+            participants.forEach(participant => {
+                const teamId = String(participant.team_id);
+
+                if (!participantsByTeam.has(teamId)) {
+                    participantsByTeam.set(teamId, []);
+                }
+
+                participantsByTeam.get(teamId).push(participant);
+            });
+
+            const roster = document.createElement('div');
+            roster.className = 'historical-player-roster';
+
+            teams.forEach(team => {
+                const teamParticipants =
+                    participantsByTeam.get(String(team.team_id)) || [];
+
+                if (teamParticipants.length === 0) return;
+
+                const group = document.createElement('div');
+                group.className = 'historical-player-group';
+
+                const teamHeading = document.createElement('h4');
+                teamHeading.textContent = team.display_name || team.team_id;
+                group.appendChild(teamHeading);
+
+                const playerList = document.createElement('div');
+                playerList.className = 'historical-player-list';
+
+                teamParticipants.forEach(participant => {
+                    const row = document.createElement('div');
+                    row.className = 'historical-player-row';
+
+                    const face = document.createElement('img');
+                    face.className = 'historical-player-face';
+                    face.alt = '';
+
+                    const uuid = participant.participant_uuid;
+
+                    face.src = uuid
+                        ? `https://mc-heads.net/avatar/${encodeURIComponent(uuid)}/32`
+                        : 'https://mc-heads.net/avatar/steve/32';
+
+                    face.onerror = function () {
+                        this.onerror = null;
+                        this.src = 'https://mc-heads.net/avatar/steve/32';
+                    };
+
+                    const name = document.createElement('span');
+                    name.textContent = participant.ign || 'Unknown player';
+
+                    row.appendChild(face);
+                    row.appendChild(name);
+
+                    if (participant.substitute) {
+                        const substitute = document.createElement('span');
+                        substitute.className = 'historical-substitute-label';
+                        substitute.textContent = 'Substitute';
+                        row.appendChild(substitute);
+                    }
+
+                    playerList.appendChild(row);
+                });
+
+                group.appendChild(playerList);
+                roster.appendChild(group);
+            });
+
+            section.appendChild(roster);
+            return section;
+        }
+
 
         function openEvent(event, isCurrent = false) {
             detailTag.textContent = isCurrent
@@ -547,20 +698,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
             detailInfo.innerHTML = '';
 
+            // Display participating teams.
+            detailInfo.appendChild(
+                createTeamParticipationSection(event)
+            );
+
+            // Display the players who participated.
+            detailInfo.appendChild(
+                createPlayerRosterSection(event)
+            );
+
+            // Historical scores are not available yet.
             detailInfo.appendChild(
                 showUnderConstruction(
-                    '🏆 Team Standings',
-                    'Historical team scores are not available yet.'
+                    '📊 Historical Scores',
+                    'Historical team and player scores are not available yet.'
                 )
             );
 
-            detailInfo.appendChild(
-                showUnderConstruction(
-                    '👤 Player Leaderboard',
-                    'Historical player scores are not available yet.'
-                )
-            );
-
+            // Preserve the existing game order display.
             detailInfo.appendChild(
                 createGameOrderSection(event.games)
             );

@@ -1640,3 +1640,69 @@ footer {
 .team-card-score.team-not-in-event {
     display: none !important;
 }
+
+.historical-team-list,
+.historical-player-roster {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.historical-team-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.historical-team-icon {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+}
+
+.historical-team-name {
+    flex: 1;
+    font-weight: 600;
+}
+
+.historical-team-count {
+    opacity: 0.7;
+    font-size: 0.85rem;
+}
+
+.historical-player-group {
+    padding: 12px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.historical-player-group h4 {
+    margin: 0 0 10px;
+}
+
+.historical-player-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 8px;
+}
+
+.historical-player-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.historical-player-face {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+.historical-substitute-label {
+    font-size: 0.75rem;
+    opacity: 0.7;
+}

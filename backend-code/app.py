@@ -6,7 +6,6 @@ from uuid import UUID
 
 import database
 
-
 # ============================================================
 # FLASK CONFIGURATION
 # ============================================================
@@ -16,7 +15,6 @@ app = Flask(__name__)
 # Allows your frontend to communicate with the API.
 # Restrict this to your website's domain before production.
 CORS(app)
-
 
 # ============================================================
 # JSON CONVERSION
@@ -67,7 +65,6 @@ def make_json_safe(data):
 
     return data
 
-
 # ============================================================
 # HEALTH CHECK
 # ============================================================
@@ -77,7 +74,6 @@ def health():
     return jsonify({
         "status": "online"
     })
-
 
 # ============================================================
 # EVENT INFORMATION
@@ -175,7 +171,6 @@ def get_previous_events():
         if conn is not None:
             conn.close()
 
-
 # ============================================================
 # ACTIVE STANDINGS
 # ============================================================
@@ -253,7 +248,6 @@ def get_active_participants():
         if conn is not None:
             conn.close()
 
-
 # ============================================================
 # IN-GAME STANDINGS
 # ============================================================
@@ -303,7 +297,6 @@ def get_in_game_participants():
         if conn is not None:
             conn.close()
 
-
 # ============================================================
 # LIVE TAB
 # ============================================================
@@ -330,6 +323,31 @@ def live():
         if conn is not None:
             conn.close()
 
+# ============================================================
+# PLAYER STATISTICS
+# ============================================================
+
+@app.route("/players", methods=["GET"])
+def get_player_statistics():
+    conn = None
+
+    try:
+        conn = database.get_connection()
+
+        players = database.fetch_player_statistics(conn)
+
+        return jsonify(make_json_safe(players))
+
+    except Exception:
+        app.logger.exception("Failed to retrieve player statistics")
+
+        return jsonify({
+            "error": "Unable to retrieve player statistics"
+        }), 500
+
+    finally:
+        if conn is not None:
+            conn.close()
 
 # ============================================================
 # APPLICATION STARTUP

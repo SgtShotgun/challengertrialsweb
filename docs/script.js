@@ -260,85 +260,202 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function initPlayers() {
+    async function initPlayers() {
+        const API_URL = 'https://challengertrialsweb.onrender.com/players';
+
         const grid = document.getElementById('players-grid');
         const modal = document.getElementById('player-modal');
         const closeBtn = document.querySelector('.player-close-modal');
         const searchInput = document.getElementById('player-search');
 
+        if (!grid || !modal || !closeBtn || !searchInput) {
+            console.error('Player tab elements could not be found.');
+            return;
+        }
+
+        let players = [];
+
+        // Render the player cards using the current search.
         function displayPlayers(filteredPlayers) {
             grid.innerHTML = '';
+
+            if (filteredPlayers.length === 0) {
+                grid.innerHTML = `
+                    <p class="no-data" style="grid-column: 1/-1;">
+                        No players found matching your search.
+                    </p>
+                `;
+                return;
+            }
+
             filteredPlayers.forEach(player => {
                 const card = document.createElement('div');
                 card.className = 'player-card';
-                card.innerHTML = `
-                    <div class="player-card-inner">
-                        <img src="https://crafatar.com/avatars/${player.uuid}?size=128&overlay" alt="${player.name}" class="player-card-skin" onerror="this.src='https://minotar.net/helm/${player.uuid}/128'">
-                        <div class="player-card-info">
-                            <span class="player-card-name">${player.name}</span>
-                            <button class="stats-btn">Stats</button>
-                        </div>
-                    </div>
-                `;
+
+                const inner = document.createElement('div');
+                inner.className = 'player-card-inner';
+
+                const skin = document.createElement('img');
+                skin.className = 'player-card-skin';
+                skin.alt = player.name;
+                skin.src = `https://crafatar.com/avatars/${player.uuid}?size=128&overlay`;
+
+                skin.onerror = function () {
+                    if (!this.dataset.fallback) {
+                        this.dataset.fallback = 'minotar';
+                        this.src = `https://minotar.net/helm/${player.uuid}/128`;
+                    } else {
+                        this.onerror = null;
+                        this.src = 'https://minotar.net/helm/steve/128';
+                    }
+                };
+
+                const info = document.createElement('div');
+                info.className = 'player-card-info';
+
+                const name = document.createElement('span');
+                name.className = 'player-card-name';
+                name.textContent = player.name;
+
+                const statsButton = document.createElement('button');
+                statsButton.className = 'stats-btn';
+                statsButton.type = 'button';
+                statsButton.textContent = 'Stats';
+
+                info.appendChild(name);
+                info.appendChild(statsButton);
+
+                inner.appendChild(skin);
+                inner.appendChild(info);
+                card.appendChild(inner);
 
                 card.addEventListener('click', () => showPlayerStats(player));
+
                 grid.appendChild(card);
             });
+        }
 
-            if (filteredPlayers.length === 0) {
-                grid.innerHTML = '<p class="no-data" style="grid-column: 1/-1; font-size: 1.2rem; margin-top: 20px;">No players found matching your search.</p>';
+        // Load player information from the database.
+        async function loadPlayers() {
+            grid.innerHTML = `
+                <p class="no-data" style="grid-column: 1/-1;">
+                    Loading players...
+                </p>
+            `;
+
+            try {
+                const response = await fetch(API_URL, {
+                    cache: 'no-store'
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Player API returned ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (!Array.isArray(data)) {
+                    throw new Error('Unexpected player API response.');
+                }
+
+                players = data;
+
+                // Apply the current search after loading.
+                filterPlayers();
+
+            } catch (error) {
+                console.error('Failed to load players:', error);
+
+                grid.innerHTML = `
+                    <p class="no-data" style="grid-column: 1/-1;">
+                        Unable to load players. Please try again later.
+                    </p>
+                `;
             }
         }
 
-        // Initial display
-        displayPlayers(playerData);
+        // Filter players by Minecraft username.
+        function filterPlayers() {
+            const searchTerm = searchInput.value.trim().toLowerCase();
 
-        // Search logic
-        searchInput.addEventListener('input', (e) => {
-            const searchTerm = e.target.value.toLowerCase();
-            const filteredPlayers = playerData.filter(player => 
+            const filteredPlayers = players.filter(player =>
                 player.name.toLowerCase().includes(searchTerm)
             );
+
             displayPlayers(filteredPlayers);
-        });
+        }
 
-        closeBtn.addEventListener('click', () => {
-            modal.style.display = 'none';
-            document.body.style.overflow = 'auto';
-        });
-
+        // Display an individual player's profile.
         function showPlayerStats(player) {
-            document.getElementById('player-detail-name').textContent = player.name;
-            document.getElementById('player-detail-uuid').textContent = player.uuid;
-            
+            document.getElementById('player-detail-name').textContent =
+                player.name;
+
+            document.getElementById('player-detail-uuid').textContent =
+                player.uuid;
+
             const detailSkin = document.getElementById('player-detail-skin');
-            detailSkin.src = `https://mc-heads.net/body/${player.uuid}/512`;
-            detailSkin.onerror = function() {
-                this.src = `https://crafatar.com/renders/body/${player.uuid}?size=512&overlay`;
+
+            detailSkin.src =
+                `https://mc-heads.net/body/${player.uuid}/512`;
+
+            detailSkin.onerror = function () {
+                this.onerror = null;
+                this.src =
+                    `https://crafatar.com/renders/body/${player.uuid}?size=512&overlay`;
             };
 
-            document.getElementById('stat-won').textContent = player.won;
-            document.getElementById('stat-rank').textContent = player.rank;
-            document.getElementById('stat-avg').textContent = player.avg;
-            document.getElementById('stat-events').textContent = player.events;
+            // Statistics currently available from the database.
+            document.getElementById('stat-won').textContent =
+                player.won ?? 0;
 
+            document.getElementById('stat-events').textContent =
+                player.events ?? 0;
+
+            // Historical score calculations are not available yet.
+            document.getElementById('stat-rank').textContent =
+                player.rank == null
+                    ? 'Under Construction'
+                    : Number(player.rank).toFixed(2);
+
+            document.getElementById('stat-avg').textContent =
+                player.avg == null
+                    ? 'Under Construction'
+                    : Number(player.avg).toLocaleString();
+
+            // Individual event scores.
             const scoresList = document.getElementById('player-scores-list');
             scoresList.innerHTML = '';
-            
-            if (player.scores.length === 0) {
-                scoresList.innerHTML = '<p class="no-data">No event history available yet.</p>';
+
+            if (!player.scores || player.scores.length === 0) {
+                scoresList.innerHTML = `
+                    <p class="no-data">
+                        Under Construction — historical individual scores
+                        are not available yet.
+                    </p>
+                `;
             } else {
                 player.scores.forEach((scoreEntry, index) => {
                     const scoreItem = document.createElement('div');
                     scoreItem.className = 'score-item';
-                    
-                    const eventName = scoreEntry.event || `Event ${index + 1}`;
-                    const scoreValue = scoreEntry.score !== undefined ? scoreEntry.score : scoreEntry;
-                    
-                    scoreItem.innerHTML = `
-                        <span class="event-name">${eventName}</span>
-                        <span class="event-score">${scoreValue.toLocaleString()}</span>
-                    `;
+
+                    const eventName =
+                        scoreEntry.event || `Event ${index + 1}`;
+
+                    const scoreValue =
+                        scoreEntry.score ?? scoreEntry;
+
+                    const eventLabel = document.createElement('span');
+                    eventLabel.className = 'event-name';
+                    eventLabel.textContent = eventName;
+
+                    const scoreLabel = document.createElement('span');
+                    scoreLabel.className = 'event-score';
+                    scoreLabel.textContent =
+                        Number(scoreValue).toLocaleString();
+
+                    scoreItem.appendChild(eventLabel);
+                    scoreItem.appendChild(scoreLabel);
+
                     scoresList.appendChild(scoreItem);
                 });
             }
@@ -346,6 +463,18 @@ document.addEventListener('DOMContentLoaded', () => {
             modal.style.display = 'block';
             document.body.style.overflow = 'hidden';
         }
+
+        // Search listener.
+        searchInput.addEventListener('input', filterPlayers);
+
+        // Close profile modal.
+        closeBtn.addEventListener('click', () => {
+            modal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        });
+
+        // Initial database request.
+        await loadPlayers();
     }
 
     async function initPreviousEvents() {

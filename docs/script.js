@@ -609,18 +609,19 @@ document.addEventListener('DOMContentLoaded', () => {
         const API_BASE =
             'https://challengertrialsweb.onrender.com';
 
-        const grid = document.getElementById('previous-events-list');
-        const modal = document.getElementById('event-modal');
-        const closeBtn = document.querySelector('.event-close-modal');
+        const eventSelect = document.getElementById('past-event-select');
+        const newerBtn = document.getElementById('newer-event-btn');
+        const olderBtn = document.getElementById('older-event-btn');
+        const eventPosition = document.getElementById('event-position');
 
         const detailTag = document.getElementById('event-detail-tag');
         const detailTitle = document.getElementById('event-detail-title');
         const detailInfo = document.getElementById('event-detail-full-info');
 
-        const historyToggle = document.getElementById('event-history-toggle');
-        const historyPanel = document.getElementById('event-history-panel');
-        const historyClose = document.getElementById('event-history-close');
-        const historyBackdrop = document.getElementById('event-history-backdrop');
+        if (!eventSelect || !detailInfo) return;
+
+        let previousEvents = [];
+        let selectedEventIndex = 0;
 
         if (!grid || !modal) return;
 
@@ -946,26 +947,34 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
 
-        function openEvent(event, isCurrent = false) {
-            detailTag.textContent = isCurrent
-                ? 'Currently Active'
-                : getEventDate(event);
+        function updateEventNavigation() {
+            const total = previousEvents.length;
 
+            eventSelect.value = String(selectedEventIndex);
+
+            eventPosition.textContent =
+                `${selectedEventIndex + 1} of ${total} events`;
+
+            // Index zero is the newest event.
+            newerBtn.disabled = selectedEventIndex === 0;
+
+            olderBtn.disabled = selectedEventIndex >= total - 1;
+        }
+
+        function renderEvent(event) {
+            detailTag.textContent = getEventDate(event);
             detailTitle.textContent = getEventTitle(event);
 
             detailInfo.innerHTML = '';
 
-            // Display participating teams.
             detailInfo.appendChild(
                 createTeamParticipationSection(event)
             );
 
-            // Display the players who participated.
             detailInfo.appendChild(
                 createPlayerRosterSection(event)
             );
 
-            // Historical scores are not available yet.
             detailInfo.appendChild(
                 showUnderConstruction(
                     '📊 Historical Scores',
@@ -973,140 +982,125 @@ document.addEventListener('DOMContentLoaded', () => {
                 )
             );
 
-            // Preserve the existing game order display.
             detailInfo.appendChild(
                 createGameOrderSection(event.games)
             );
 
-            if (isCurrent) {
-                const currentMessage = document.createElement('p');
-                currentMessage.textContent =
-                    'This is the active event. Current standings are available in the Live tab.';
-
-                detailInfo.prepend(currentMessage);
-            }
-
-            modal.style.display = 'block';
-            document.body.style.overflow = 'hidden';
-
-            closeHistoryPanel();
+            updateEventNavigation();
         }
 
-        function createEventCard(event, isCurrent = false) {
-            const card = document.createElement('div');
-            card.className = 'event-card';
-
-            const header = document.createElement('div');
-            header.className = 'event-card-header';
-
-            const info = document.createElement('div');
-            info.className = 'event-info';
-
-            const tag = document.createElement('span');
-            tag.className = 'event-tag';
-            tag.textContent = isCurrent ? 'LIVE EVENT' : getEventDate(event);
-
-            const title = document.createElement('h3');
-            title.className = 'event-title';
-            title.textContent = getEventTitle(event);
-
-            info.appendChild(tag);
-            info.appendChild(title);
-
-            const winnerInfo = document.createElement('div');
-            winnerInfo.className = 'event-winner-brief';
-
-            const winnerId = event.winner_team_id;
-            const winnerIcon = getTeamIcon(winnerId);
-
-            if (winnerIcon) {
-                const iconWrapper = document.createElement('div');
-                iconWrapper.className = 'winner-icon-wrapper';
-
-                const icon = document.createElement('img');
-                icon.src = winnerIcon;
-                icon.alt = 'Winning team';
-                icon.className = 'winner-icon';
-
-                const crown = document.createElement('img');
-                crown.src = 'favicon.png';
-                crown.alt = 'Winner';
-                crown.className = 'winner-crown';
-
-                iconWrapper.appendChild(icon);
-                iconWrapper.appendChild(crown);
-                winnerInfo.appendChild(iconWrapper);
-            }
-            else {
-                winnerInfo.textContent = isCurrent
-                    ? 'Currently active'
-                    : 'Results unavailable';
-            }
-
-            header.appendChild(info);
-            header.appendChild(winnerInfo);
-
-            const status = document.createElement('span');
-            status.className = 'event-history-status';
-            status.textContent = isCurrent ? 'LIVE' : 'VIEW EVENT';
-
-            card.appendChild(header);
-            card.appendChild(status);
-
-            card.addEventListener('click', () => {
-                openEvent(event, isCurrent);
-            });
-
-            return card;
-        }
-
+        
         async function loadEvents() {
-            grid.innerHTML = '<p>Loading events...</p>';
+            detailInfo.innerHTML =
+                '<p class="no-data">Loading events...</p>';
 
             try {
-                const [currentResponse, previousResponse] = await Promise.all([
-                    fetch(`${API_BASE}/event/current`),
-                    fetch(`${API_BASE}/events/previous`)
-                ]);
+                const response = await fetch(
+                    `${API_BASE}/events/previous`,
+                    { cache: 'no-store' }
+                );
 
-                let currentEvent = null;
-                let previousEvents = [];
-
-                if (currentResponse.ok) {
-                    const currentData = await currentResponse.json();
-                    currentEvent = currentData.event || currentData;
+                if (!response.ok) {
+                    throw new Error(
+                        `Event API returned ${response.status}`
+                    );
                 }
 
-                if (previousResponse.ok) {
-                    const previousData = await previousResponse.json();
+                const data = await response.json();
 
-                    previousEvents = Array.isArray(previousData)
-                        ? previousData
-                        : previousData.events || [];
-                }
+                previousEvents = Array.isArray(data)
+                    ? data
+                    : data.events || [];
 
-                grid.innerHTML = '';
+                // Sort newest to oldest.
+                previousEvents.sort((a, b) => {
+                    const dateA = new Date(
+                        a.event_date || a.ended_at ||
+                        a.started_at || a.created_at || 0
+                    ).getTime();
 
-                // Show the active event first.
-                if (currentEvent) {
-                    grid.appendChild(createEventCard(currentEvent, true));
-                }
+                    const dateB = new Date(
+                        b.event_date || b.ended_at ||
+                        b.started_at || b.created_at || 0
+                    ).getTime();
 
-                // The API already returns previous events newest first.
-                previousEvents.forEach(event => {
-                    grid.appendChild(createEventCard(event));
+                    return dateB - dateA;
                 });
 
-                if (!currentEvent && previousEvents.length === 0) {
-                    grid.innerHTML = '<p>No events are currently available.</p>';
+                eventSelect.innerHTML = '';
+
+                if (previousEvents.length === 0) {
+                    eventSelect.innerHTML =
+                        '<option value="">No past events available</option>';
+
+                    detailTag.textContent = 'No events';
+                    detailTitle.textContent = 'No Past Events';
+                    detailInfo.innerHTML =
+                        '<p class="no-data">There are no completed events to display.</p>';
+
+                    eventPosition.textContent = '0 of 0 events';
+                    newerBtn.disabled = true;
+                    olderBtn.disabled = true;
+
+                    return;
                 }
+
+                // Build the dropdown.
+                previousEvents.forEach((event, index) => {
+                    const option = document.createElement('option');
+
+                    option.value = String(index);
+                    option.textContent =
+                        `${getEventTitle(event)} — ${getEventDate(event)}`;
+
+                    eventSelect.appendChild(option);
+                });
+
+                // Always begin with the newest event.
+                selectedEventIndex = 0;
+
+                renderEvent(previousEvents[selectedEventIndex]);
 
             } catch (error) {
                 console.error('Unable to load event history:', error);
-                grid.innerHTML =
-                    '<p>Unable to load events. Please try again later.</p>';
+
+                detailInfo.innerHTML =
+                    '<p class="no-data">Unable to load events. Please try again later.</p>';
+
+                eventSelect.innerHTML =
+                    '<option value="">Unable to load events</option>';
+
+                eventPosition.textContent = 'Unavailable';
+                newerBtn.disabled = true;
+                olderBtn.disabled = true;
             }
         }
+
+        // Jump directly to a selected event.
+        eventSelect.addEventListener('change', () => {
+            selectedEventIndex = Number(eventSelect.value);
+
+            renderEvent(previousEvents[selectedEventIndex]);
+        });
+
+        // Move toward newer events.
+        newerBtn.addEventListener('click', () => {
+            if (selectedEventIndex > 0) {
+                selectedEventIndex--;
+                renderEvent(previousEvents[selectedEventIndex]);
+            }
+        });
+
+        // Move toward older events.
+        olderBtn.addEventListener('click', () => {
+            if (selectedEventIndex < previousEvents.length - 1) {
+                selectedEventIndex++;
+                renderEvent(previousEvents[selectedEventIndex]);
+            }
+        });
+
+        loadEvents();
+
 
         closeBtn?.addEventListener('click', () => {
             modal.style.display = 'none';

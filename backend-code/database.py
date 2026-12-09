@@ -426,3 +426,144 @@ def fetch_live_standings(conn):
         "teams": fetch_event_teams(conn, event["id"]),
         "participants": fetch_event_participants(conn, event["id"])
     }
+
+# ============================================================
+# PLAYER STATISTICS
+# ============================================================
+
+def fetch_completed_events(conn):
+    """
+    Returns all completed canonical events.
+    An event is considered completed when ended_at is not NULL.
+    """
+
+    query = """
+        SELECT
+            id,
+            plain_display_name,
+            event_date,
+            ended_at,
+            winner_team_id
+
+        FROM event_info
+
+        WHERE canonical = TRUE
+          AND ended_at IS NOT NULL
+
+        ORDER BY event_date DESC, ended_at DESC
+    """
+
+    return fetch_all(conn, query)
+
+
+def fetch_player_statistics(conn):
+    """
+    Returns one profile for every player who participated
+    in at least one completed canonical event.
+
+    Scores and ranks remain unavailable until historical
+    individual scores are stored.
+    """
+
+    query = """
+        SELECT
+            p.uuid,
+            p.ign AS name,
+
+            COUNT(DISTINCT ep.event_id) AS events,
+
+            COUNT(
+                DISTINCT CASE
+                    WHEN ei.winner_team_id IS NOT NULL
+                     AND ep.team_id = ei.winner_team_id
+                    THEN ep.event_id
+                    ELSE NULL
+                END
+            ) AS won
+
+        FROM event_participants ep
+
+        INNER JOIN event_info ei
+            ON ei.id = ep.event_id
+
+        INNER JOIN all_players p
+            ON p.uuid = ep.participant_uuid
+
+        WHERE ei.canonical = TRUE
+          AND ei.ended_at IS NOT NULL
+
+        GROUP BY
+            p.uuid,
+            p.ign
+
+        ORDER BY p.ign ASC
+    """
+
+    players = fetch_all(conn, query)
+
+    return [
+        {
+            "name": player["name"],
+            "uuid": player["uuid"],
+            "won": int(player["won"] or 0),
+            "rank": None,
+            "avg": None,
+            "events": int(player["events"] or 0),
+            "scores": []
+        }
+        for player in players
+    ]
+
+
+# ============================================================
+# PLAYER RANK CALCULATIONS
+# ============================================================
+
+def calculate_event_average(scores):
+    """
+    Calculates the average score for an event.
+
+    Scores should contain the final individual scores
+    for the players included in that event.
+    """
+
+    valid_scores = [
+        score for score in scores
+        if score is not None
+    ]
+
+    if not valid_scores:
+        return None
+
+    return sum(valid_scores) / len(valid_scores)
+
+
+def calculate_player_event_rank(player_score, event_average):
+    """
+    Calculates a player's rank for one event.
+    """
+
+    if player_score is None or event_average is None:
+        return None
+
+    if event_average == 0:
+        return None
+
+    return player_score / event_average
+
+
+def calculate_overall_rank(event_ranks):
+    """
+    Calculates a player's overall rank by averaging
+    their individual event ranks.
+    """
+
+    valid_ranks = [
+        rank for rank in event_ranks
+        if rank is not None
+    ]
+
+    if not valid_ranks:
+        return None
+
+    return sum(valid_ranks) / len(valid_ranks)

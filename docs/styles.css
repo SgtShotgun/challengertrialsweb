@@ -1918,3 +1918,218 @@ body.no-animations .nav-link,
 body.no-animations .animation-toggle {
     transition: none !important;
 }
+
+/* ============================================================
+   HOMEPAGE REDESIGN
+   ============================================================ */
+
+#home {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 30px 24px 50px;
+}
+
+.home-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(280px, 0.85fr);
+    gap: 24px;
+    align-items: start;
+}
+
+/* Main homepage panel */
+.home-main-card {
+    position: relative;
+    overflow: hidden;
+    min-height: 420px;
+    padding: 36px;
+    background:
+        radial-gradient(ellipse at top right, rgba(128, 0, 0, 0.28), transparent 55%),
+        linear-gradient(145deg, #242424, #151515);
+    border: 1px solid rgba(255, 204, 0, 0.22);
+    border-top: 3px solid var(--gold);
+    border-radius: 16px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.35);
+}
+
+.home-main-card h1,
+.home-main-card h2,
+.home-main-card h3 {
+    color: var(--gold);
+}
+
+.home-main-card p {
+    color: rgba(244, 244, 244, 0.82);
+    line-height: 1.75;
+}
+
+/* Sidebar */
+.info-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.info-box {
+    padding: 22px;
+    background: linear-gradient(145deg, #242424, #191919);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-left: 3px solid var(--maroon-light);
+    border-radius: 12px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.info-box:hover {
+    border-left-color: var(--gold);
+    transform: translateY(-2px);
+}
+
+.info-box h2,
+.info-box h3,
+.info-box h4 {
+    color: var(--gold);
+    margin-top: 0;
+}
+
+.info-box p {
+    color: rgba(244, 244, 244, 0.78);
+    line-height: 1.6;
+}
+
+/* Homepage links */
+.home-main-card a,
+.info-sidebar a {
+    color: var(--gold);
+    transition: color 0.2s ease;
+}
+
+.home-main-card a:hover,
+.info-sidebar a:hover {
+    color: var(--gold-light);
+}
+
+/* Responsive homepage */
+@media (max-width: 900px) {
+    .home-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .home-main-card {
+        min-height: auto;
+    }
+
+    .info-sidebar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    #home {
+        padding: 20px 14px 35px;
+    }
+
+    .home-main-card {
+        padding: 24px 20px;
+    }
+
+    .info-sidebar {
+        grid-template-columns: 1fr;
+    }
+
+    .info-box {
+        padding: 18px;
+    }
+}
+
+body.no-animations .info-box {
+    transition: none;
+}
+
+/* HOMEPAGE - MAIN PANEL DEPTH */
+
+.home-main-card {
+    background:
+        radial-gradient(
+            circle at 100% 0%,
+            rgba(255, 204, 0, 0.10),
+            transparent 35%
+        ),
+        radial-gradient(
+            circle at 0% 100%,
+            rgba(90, 0, 1, 0.28),
+            transparent 45%
+        ),
+        linear-gradient(145deg, #252525, #151515);
+}
+
+.home-main-card::before {
+    content: "";
+    position: absolute;
+    top: -90px;
+    right: -90px;
+    width: 230px;
+    height: 230px;
+    border: 1px solid rgba(255, 204, 0, 0.12);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.home-main-card::after {
+    content: "";
+    position: absolute;
+    top: -55px;
+    right: -55px;
+    width: 160px;
+    height: 160px;
+    border: 1px solid rgba(255, 204, 0, 0.08);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+/* HOMEPAGE - SIDEBAR REFINEMENT */
+
+.info-box {
+    position: relative;
+    overflow: hidden;
+}
+
+.info-box::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 90px;
+    height: 90px;
+    background: radial-gradient(
+        circle at top right,
+        rgba(255, 204, 0, 0.07),
+        transparent 70%
+    );
+    pointer-events: none;
+}
+
+.info-box a {
+    display: inline-block;
+    margin: 4px 5px 4px 0;
+    padding: 7px 12px;
+    color: var(--gold);
+    background: rgba(255, 204, 0, 0.06);
+    border: 1px solid rgba(255, 204, 0, 0.18);
+    border-radius: 7px;
+    text-decoration: none;
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.info-box a:hover {
+    background: rgba(255, 204, 0, 0.14);
+    border-color: var(--gold);
+    transform: translateY(-2px);
+}
+
+body.no-animations .info-box a {
+    transition: none;
+}

@@ -266,6 +266,49 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let players = [];
 
+        const TEAM_ASSETS = {
+            blue: {
+                name: 'Blue Beacons',
+                icon: 'blue-beacons.png'
+            },
+            red: {
+                name: 'Red Robots',
+                icon: 'red-robots.png'
+            },
+            orange: {
+                name: 'Orange Owls',
+                icon: 'orange-owls.png'
+            },
+            yellow: {
+                name: 'Yellow Yetis',
+                icon: 'yellow-yetis.png'
+            },
+            lime: {
+                name: 'Lime Lizards',
+                icon: 'lime-lizards.png'
+            },
+            aqua: {
+                name: 'Aqua Aliens',
+                icon: 'aqua-aliens.png'
+            },
+            purple: {
+                name: 'Purple Pirates',
+                icon: 'purple-pirates.png'
+            },
+            pink: {
+                name: 'Pink Pilots',
+                icon: 'pink-pilots.png'
+            },
+            green: {
+                name: 'Green Geese',
+                icon: 'green-geese.png'
+            },
+            cyan: {
+                name: 'Cyan Cyclones',
+                icon: 'cyan-cyclones.png'
+            }
+        };
+
         // Normalize and validate Minecraft UUIDs before requesting skins.
         function getPlayerUuid(player) {
             const uuid = String(player?.uuid ?? '')
@@ -418,6 +461,76 @@ document.addEventListener('DOMContentLoaded', () => {
                     this.src = 'https://mc-heads.net/body/MHF_Steve/512';
                 }
             };
+            
+            // Display the player's unique team history.
+            const teamOrbit = document.getElementById('player-team-orbit');
+            teamOrbit.innerHTML = '';
+
+            const uniqueTeams = [
+                ...new Set(
+                    Array.isArray(player.teams) ? player.teams : []
+                )
+            ];
+
+            uniqueTeams.forEach((teamId, index) => {
+                const team = TEAM_ASSETS[teamId];
+
+                // Ignore unknown team IDs rather than displaying broken images.
+                if (!team) {
+                    console.warn(`Unknown team ID: ${teamId}`);
+                    return;
+                }
+
+                const icon = document.createElement('img');
+                icon.className = 'player-team-icon';
+                icon.src = team.icon;
+                icon.alt = team.name;
+                icon.title = team.name;
+                icon.setAttribute('aria-label', team.name);
+                icon.loading = 'lazy';
+
+                // Distribute team icons evenly around the character.
+                const angle =
+                    (index / uniqueTeams.length) * (Math.PI * 2)
+                    - Math.PI / 2;
+
+                const radius = 42;
+
+                const left = 50 + Math.cos(angle) * radius;
+                const top = 50 + Math.sin(angle) * radius;
+
+                icon.style.left = `${left}%`;
+                icon.style.top = `${top}%`;
+
+                teamOrbit.appendChild(icon);
+            });
+
+            // Display one victory crown for each winning event.
+            const victoryCrowns =
+                document.getElementById('player-victory-crowns');
+
+            victoryCrowns.innerHTML = '';
+
+            const playerWins = Array.isArray(player.wins)
+                ? player.wins
+                : [];
+
+            playerWins.forEach(win => {
+                const crown = document.createElement('img');
+
+                crown.className = 'player-victory-crown';
+                crown.src = 'favicon.png';
+
+                const eventName = win.event || win.event_id || 'Unknown Event';
+
+                crown.alt = `Victory in ${eventName}`;
+                crown.title = `Winner: ${eventName}`;
+                crown.setAttribute('aria-label', `Winner: ${eventName}`);
+
+                crown.loading = 'lazy';
+
+                victoryCrowns.appendChild(crown);
+            });
 
             // Statistics currently available from the database.
             document.getElementById('stat-won').textContent =

@@ -456,15 +456,18 @@ def fetch_completed_events(conn):
     return fetch_all(conn, query)
 
 
+
 def fetch_player_statistics(conn):
     """
-    Returns one profile for every player who participated
-    in at least one completed canonical event.
+    Returns player profiles from completed canonical events.
 
-    Scores and ranks remain unavailable until historical
-    individual scores are stored.
+    Includes:
+    - Existing player statistics
+    - Unique teams represented
+    - Winning events
     """
 
+    # Existing player statistics.
     query = """
         SELECT
             p.uuid,
@@ -501,6 +504,65 @@ def fetch_player_statistics(conn):
 
     players = fetch_all(conn, query)
 
+    # Retrieve every unique team each player has represented.
+    teams_query = """
+        SELECT DISTINCT
+            ep.participant_uuid AS uuid,
+            ep.team_id
+
+        FROM event_participants ep
+
+        INNER JOIN event_info ei
+            ON ei.id = ep.event_id
+
+        WHERE ei.canonical = TRUE
+          AND ei.ended_at IS NOT NULL
+          AND ep.team_id IS NOT NULL
+    """
+
+    team_rows = fetch_all(conn, teams_query)
+
+    # Retrieve every event won by each player.
+    wins_query = """
+        SELECT DISTINCT
+            ep.participant_uuid AS uuid,
+            ei.id AS event_id,
+            ei.plain_display_name AS event
+
+        FROM event_participants ep
+
+        INNER JOIN event_info ei
+            ON ei.id = ep.event_id
+
+        WHERE ei.canonical = TRUE
+          AND ei.ended_at IS NOT NULL
+          AND ei.winner_team_id IS NOT NULL
+          AND ep.team_id = ei.winner_team_id
+    """
+
+    win_rows = fetch_all(conn, wins_query)
+
+    # Organize team history by player UUID.
+    player_teams = {}
+
+    for row in team_rows:
+        uuid = row["uuid"]
+        team_id = row["team_id"]
+
+        player_teams.setdefault(uuid, set()).add(team_id)
+
+    # Organize winning events by player UUID.
+    player_wins = {}
+
+    for row in win_rows:
+        uuid = row["uuid"]
+
+        player_wins.setdefault(uuid, []).append({
+            "event_id": row["event_id"],
+            "event": row["event"]
+        })
+
+    # Assemble final player profiles.
     return [
         {
             "name": player["name"],
@@ -509,10 +571,13 @@ def fetch_player_statistics(conn):
             "rank": None,
             "avg": None,
             "events": int(player["events"] or 0),
-            "scores": []
+            "scores": [],
+            "teams": sorted(player_teams.get(player["uuid"], set())),
+            "wins": player_wins.get(player["uuid"], [])
         }
         for player in players
     ]
+
 
 
 # ============================================================

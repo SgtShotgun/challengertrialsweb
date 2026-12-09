@@ -114,15 +114,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const descriptions = {
             'capture-the-flag': `
                 <p>Two teams will be placed in a court, first one to collect the banner on the opposite side and deliver it to their own banner wins! After all teams have played each other, the game ends (So get them points!)</p>
-                <p><strong>Classes:</strong></p>
-                <ul>
-                    <li><strong>Assassin:</strong> Iron sword, no armor.</li>
-                    <li><strong>Knight:</strong> Leather boots and chestplate, stone sword.</li>
-                    <li><strong>Arbalist:</strong> Leather pants, wooden sword, crossbow (1 slowness arrow, 8 regular arrows).</li>
-                    <li><strong>Archer:</strong> Wooden sword, leather boots and tunic, bow, 16 arrows.</li>
-                    <li><strong>Potioneer:</strong> 2 healing pots, 1 harming pot, wooden sword, leather boots and chestplate.</li>
-                </ul>
-                <p>Only one of each class may be selected on a team, so best that you coordinate!</p>
             `,
             'footrace': `
                 <p>Circle the map a total of 3 times! Watch out for soul sand and warped stem! Make sure you stay up front, because the lead earns more points than everyone else!</p>
@@ -275,6 +266,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let players = [];
 
+        // Normalize and validate Minecraft UUIDs before requesting skins.
+        function getPlayerUuid(player) {
+            const uuid = String(player?.uuid ?? '')
+                .trim()
+                .replace(/-/g, '');
+
+            return /^[a-f0-9]{32}$/i.test(uuid) ? uuid : null;
+        }
+
         // Render the player cards using the current search.
         function displayPlayers(filteredPlayers) {
             grid.innerHTML = '';
@@ -295,18 +295,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 const inner = document.createElement('div');
                 inner.className = 'player-card-inner';
 
-                const skin = document.createElement('img');
+               const skin = document.createElement('img');
                 skin.className = 'player-card-skin';
-                skin.alt = player.name;
-                skin.src = `https://crafatar.com/avatars/${player.uuid}?size=128&overlay`;
+                skin.alt = `${player.name}'s Minecraft head`;
+
+                const uuid = getPlayerUuid(player);
+
+                skin.src = uuid
+                    ? `https://mc-heads.net/avatar/${uuid}/128`
+                    : 'https://mc-heads.net/avatar/MHF_Steve/128';
 
                 skin.onerror = function () {
-                    if (!this.dataset.fallback) {
-                        this.dataset.fallback = 'minotar';
-                        this.src = `https://minotar.net/helm/${player.uuid}/128`;
+                    if (uuid && !this.dataset.fallback) {
+                        this.dataset.fallback = 'crafatar';
+                        this.src = `https://crafatar.com/avatars/${uuid}?size=128&overlay`;
                     } else {
                         this.onerror = null;
-                        this.src = 'https://minotar.net/helm/steve/128';
+                        this.src = 'https://mc-heads.net/avatar/MHF_Steve/128';
                     }
                 };
 
@@ -395,13 +400,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const detailSkin = document.getElementById('player-detail-skin');
 
-            detailSkin.src =
-                `https://mc-heads.net/body/${player.uuid}/512`;
+            const uuid = getPlayerUuid(player);
+
+            detailSkin.onerror = null;
+
+            detailSkin.src = uuid
+                ? `https://mc-heads.net/body/${uuid}/512`
+                : 'https://mc-heads.net/body/MHF_Steve/512';
 
             detailSkin.onerror = function () {
-                this.onerror = null;
-                this.src =
-                    `https://crafatar.com/renders/body/${player.uuid}?size=512&overlay`;
+                if (uuid && !this.dataset.fallback) {
+                    this.dataset.fallback = 'crafatar';
+                    this.src =
+                        `https://crafatar.com/renders/body/${uuid}?size=512&overlay`;
+                } else {
+                    this.onerror = null;
+                    this.src = 'https://mc-heads.net/body/MHF_Steve/512';
+                }
             };
 
             // Statistics currently available from the database.

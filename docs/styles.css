@@ -2329,3 +2329,31 @@ body.no-animations .game-card:hover .game-card-content {
         transition: none !important;
     }
 }
+
+/* ============================================================
+   SCROLL BEHAVIOR FIX
+   ============================================================ */
+
+/* Keep the document scrollable at all times */
+html {
+    min-height: 100%;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+}
+
+body {
+    min-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+/* Ensure tab content doesn't restrict document scrolling */
+.tab-content {
+    overflow: visible;
+}
+
+/* Avoid scroll animation delays when animations are disabled */
+body.no-animations,
+body.no-animations html {
+    scroll-behavior: auto;
+}

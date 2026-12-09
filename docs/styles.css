@@ -1706,3 +1706,215 @@ footer {
     font-size: 0.75rem;
     opacity: 0.7;
 }
+
+/* =========================================
+   GLOBAL HEADER & NAVIGATION REDESIGN
+   ========================================= */
+
+header {
+    position: relative;
+    padding: 35px 0 25px;
+    background: linear-gradient(
+        135deg,
+        #260000 0%,
+        #3a0001 50%,
+        #200000 100%
+    );
+    border-bottom: 3px solid var(--gold);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+}
+
+.header-background {
+    opacity: 0.65;
+    filter: blur(8px) brightness(0.38) saturate(0.8);
+    transform: scale(1.08);
+}
+
+.header-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.main-logo {
+    max-width: 390px;
+    width: 90%;
+    margin-bottom: 5px;
+    filter: drop-shadow(0 5px 18px rgba(0, 0, 0, 0.9));
+    transition: transform 0.3s ease;
+}
+
+.main-logo:hover {
+    transform: scale(1.025);
+}
+
+.header-subtitle {
+    color: #f5df9a;
+    font-size: 1.05rem;
+    letter-spacing: 1.2px;
+    margin-bottom: 28px;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+/* Navigation container */
+
+nav {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    background: rgba(15, 0, 0, 0.65);
+    border: 1px solid rgba(255, 204, 0, 0.25);
+    border-radius: 14px;
+    backdrop-filter: blur(12px);
+    box-shadow:
+        0 5px 20px rgba(0, 0, 0, 0.3),
+        inset 0 1px rgba(255, 255, 255, 0.04);
+}
+
+/* Individual navigation buttons */
+
+.nav-link {
+    position: relative;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    color: rgba(255, 255, 255, 0.8);
+    padding: 11px 25px;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+        color 0.25s ease,
+        background 0.25s ease,
+        border-color 0.25s ease,
+        transform 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+.nav-link:hover {
+    color: var(--gold);
+    background: rgba(255, 204, 0, 0.08);
+    border-color: rgba(255, 204, 0, 0.2);
+    transform: translateY(-2px);
+}
+
+.nav-link.active {
+    color: #250000;
+    background: var(--gold);
+    border-color: var(--gold);
+    box-shadow: 0 3px 12px rgba(255, 204, 0, 0.2);
+}
+
+.nav-link.active:hover {
+    color: #250000;
+    background: var(--gold-light);
+}
+
+/* Keyboard accessibility */
+
+.nav-link:focus-visible,
+.animation-toggle:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 4px;
+}
+
+/* Animation toggle */
+
+.animation-toggle {
+    top: 18px;
+    right: 22px;
+    padding: 7px 12px;
+    border: 1px solid rgba(255, 204, 0, 0.5);
+    border-radius: 8px;
+    background: rgba(15, 0, 0, 0.55);
+    color: var(--gold-light);
+    font-size: 0.75rem;
+    letter-spacing: 0.5px;
+    backdrop-filter: blur(8px);
+    transition: all 0.25s ease;
+}
+
+.animation-toggle:hover {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #250000;
+}
+
+/* Mobile navigation */
+
+@media (max-width: 768px) {
+    header {
+        padding: 55px 0 22px;
+    }
+
+    .main-logo {
+        max-width: 300px;
+    }
+
+    .header-subtitle {
+        font-size: 0.95rem;
+        margin-bottom: 20px;
+    }
+
+    nav {
+        width: 100%;
+        justify-content: flex-start;
+        gap: 6px;
+        padding: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .nav-link {
+        flex: 0 0 auto;
+        padding: 9px 17px;
+        font-size: 0.9rem;
+    }
+
+    .animation-toggle {
+        top: 12px;
+        right: 15px;
+        font-size: 0.7rem;
+    }
+}
+
+@media (max-width: 480px) {
+    header {
+        padding-top: 52px;
+    }
+
+    .main-logo {
+        max-width: 230px;
+    }
+
+    .header-subtitle {
+        font-size: 0.85rem;
+        padding: 0 10px;
+    }
+
+    .nav-link {
+        padding: 8px 14px;
+        font-size: 0.8rem;
+    }
+}
+
+/* Respect the site's animation toggle */
+
+body.no-animations .main-logo,
+body.no-animations .nav-link,
+body.no-animations .animation-toggle {
+    transition: none !important;
+}

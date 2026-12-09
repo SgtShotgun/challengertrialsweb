@@ -623,8 +623,6 @@ document.addEventListener('DOMContentLoaded', () => {
         let previousEvents = [];
         let selectedEventIndex = 0;
 
-        if (!grid || !modal) return;
-
         // Team IDs are matched to your existing image filenames.
         const teamIcons = {
             purple: 'purple-pirates.png',
@@ -686,22 +684,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
             return teamIcons[normalizedId] || null;
         }
-
-        function openHistoryPanel() {
-            historyPanel?.classList.add('open');
-            historyBackdrop?.classList.add('open');
-            historyPanel?.setAttribute('aria-hidden', 'false');
-        }
-
-        function closeHistoryPanel() {
-            historyPanel?.classList.remove('open');
-            historyBackdrop?.classList.remove('open');
-            historyPanel?.setAttribute('aria-hidden', 'true');
-        }
-
-        historyToggle?.addEventListener('click', openHistoryPanel);
-        historyClose?.addEventListener('click', closeHistoryPanel);
-        historyBackdrop?.addEventListener('click', closeHistoryPanel);
 
         // Display unavailable historical information without inventing scores.
         function showUnderConstruction(title, description) {
@@ -1076,11 +1058,14 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        
         // Jump directly to a selected event.
         eventSelect.addEventListener('change', () => {
             selectedEventIndex = Number(eventSelect.value);
 
-            renderEvent(previousEvents[selectedEventIndex]);
+            if (previousEvents[selectedEventIndex]) {
+                renderEvent(previousEvents[selectedEventIndex]);
+            }
         });
 
         // Move toward newer events.
@@ -1099,24 +1084,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        loadEvents();
-
-
-        closeBtn?.addEventListener('click', () => {
-            modal.style.display = 'none';
-            document.body.style.overflow = 'auto';
-        });
-
-        // Close the event modal when clicking its backdrop.
-        modal.addEventListener('click', event => {
-            if (event.target === modal) {
-                modal.style.display = 'none';
-                document.body.style.overflow = 'auto';
-            }
-        });
-
+        // Load the event history once.
         loadEvents();
     }
+
 
     async function updateLiveStandings() {
         const API_URL = 'https://challengertrialsweb.onrender.com/live';

@@ -944,6 +944,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         function renderEvent(event) {
+            console.log('Selected event:', event);
+            console.log('Teams:', event.teams);
+            console.log('Participants:', event.participants);
+            console.log('Games:', event.games);
             detailTag.textContent = getEventDate(event);
             detailTitle.textContent = getEventTitle(event);
 

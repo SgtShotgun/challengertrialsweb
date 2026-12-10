@@ -1664,6 +1664,47 @@ footer {
     padding: 15px;
 }
 
+.game-order-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.game-order-button:hover:not(:disabled) {
+    border-color: var(--accent-color, #888);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.game-order-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.game-order-button:focus-visible {
+    outline: 2px solid var(--accent-color, white);
+    outline-offset: 3px;
+}
+
+.game-score-back {
+    margin-bottom: 16px;
+    padding: 9px 14px;
+    border: 1px solid var(--border-color, #555);
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.game-score-back:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
 .game-order-icon {
     width: 64px;
     height: 64px;

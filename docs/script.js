@@ -1094,7 +1094,7 @@ scoreItem.appendChild(eventMetrics);
                 iconWrapper.className = 'event-team-icon-wrapper';
 
                 // Show the crown above the winning team's icon.
-                if (index === 0) {
+                if (event.winner_team_id && String(event.winner_team_id) === teamId) {
                     const crown = document.createElement('img');
                     crown.src = 'favicon.png';
                     crown.alt = 'Winner';

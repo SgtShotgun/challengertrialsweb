@@ -3751,3 +3751,15 @@ body.no-animations #player-modal .score-item {
     font-weight: bold;
     white-space: nowrap;
 }
+
+/* Events tab livestream */
+
+.events-livestream-section {
+    margin-top: 60px;
+    padding-top: 30px;
+    border-top: 2px solid rgba(255, 204, 0, 0.25);
+}
+
+.events-livestream-section .stream-container {
+    margin-top: 20px;
+}

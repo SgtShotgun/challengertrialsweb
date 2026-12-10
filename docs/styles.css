@@ -1724,6 +1724,13 @@ footer {
     outline-offset: 3px;
 }
 
+.game-order-button.is-selected {
+    border: 2px solid var(--gold);
+    background: rgba(255, 204, 0, 0.12);
+    box-shadow: 0 0 12px rgba(255, 204, 0, 0.2);
+    transform: scale(1.08);
+}
+
 .game-score-back {
     margin-bottom: 16px;
     padding: 9px 14px;

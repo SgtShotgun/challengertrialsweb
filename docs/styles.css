@@ -2779,6 +2779,80 @@ body.no-animations #game-modal .gallery-img {
 }
 
 /* ============================================================
+   PLAYER LEADERBOARD
+   ============================================================ */
+
+.leaderboard-section {
+    max-width: 850px;
+    margin: 0 auto 35px;
+    padding: 22px;
+    background: linear-gradient(145deg, #252525, #171717);
+    border: 1px solid rgba(255, 204, 0, 0.2);
+    border-radius: 14px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
+}
+
+.leaderboard-title {
+    margin: 0 0 18px;
+    color: var(--gold);
+    text-align: center;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 1.6rem;
+}
+
+.player-leaderboard {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.leaderboard-entry {
+    display: grid;
+    grid-template-columns: 55px 1fr 75px;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 16px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.leaderboard-entry:hover {
+    background: rgba(90, 0, 1, 0.25);
+    border-color: var(--gold);
+}
+
+.leaderboard-position {
+    color: var(--gold);
+    font-weight: 700;
+}
+
+.leaderboard-player-name {
+    color: var(--text-light);
+    font-weight: 600;
+}
+
+.leaderboard-rank {
+    color: var(--gold-light);
+    font-weight: 700;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+    .leaderboard-section {
+        padding: 15px;
+    }
+
+    .leaderboard-entry {
+        grid-template-columns: 40px 1fr 60px;
+        padding: 12px;
+    }
+}
+
+/* ============================================================
    PLAYERS TAB REDESIGN — PHASE 1
    ============================================================ */
 

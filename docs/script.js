@@ -255,11 +255,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const API_URL = 'https://challengertrialsweb.onrender.com/players';
 
         const grid = document.getElementById('players-grid');
+        const leaderboard = document.getElementById('player-leaderboard');
         const modal = document.getElementById('player-modal');
         const closeBtn = document.querySelector('.player-close-modal');
         const searchInput = document.getElementById('player-search');
 
-        if (!grid || !modal || !closeBtn || !searchInput) {
+        if (!grid || !modal || !closeBtn || !searchInput || !leaderboard) {
             console.error('Player tab elements could not be found.');
             return;
         }
@@ -316,6 +317,52 @@ document.addEventListener('DOMContentLoaded', () => {
                 .replace(/-/g, '');
 
             return /^[a-f0-9]{32}$/i.test(uuid) ? uuid : null;
+        }
+
+        // Display the five players with the highest overall percent rank.
+        function displayLeaderboard() {
+            leaderboard.innerHTML = '';
+
+            const topPlayers = [...players]
+                .filter(player =>
+                    player.rank !== null &&
+                    player.rank !== undefined &&
+                    Number.isFinite(Number(player.rank))
+                )
+                .sort((a, b) => Number(b.rank) - Number(a.rank))
+                .slice(0, 5);
+
+            if (topPlayers.length === 0) {
+                leaderboard.innerHTML = `
+                    <p class="no-data">No leaderboard data available.</p>
+                `;
+                return;
+            }
+
+            topPlayers.forEach((player, index) => {
+                const entry = document.createElement('div');
+                entry.className = 'leaderboard-entry';
+
+                const position = document.createElement('span');
+                position.className = 'leaderboard-position';
+                position.textContent = `#${index + 1}`;
+
+                const name = document.createElement('span');
+                name.className = 'leaderboard-player-name';
+                name.textContent = player.name;
+
+                const rank = document.createElement('span');
+                rank.className = 'leaderboard-rank';
+                rank.textContent = Number(player.rank).toFixed(2);
+
+                entry.appendChild(position);
+                entry.appendChild(name);
+                entry.appendChild(rank);
+
+                entry.addEventListener('click', () => showPlayerStats(player));
+
+                leaderboard.appendChild(entry);
+            });
         }
 
         // Render the player cards using the current search.
@@ -407,6 +454,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 players = data;
+                displayLeaderboard();
 
                 // Apply the current search after loading.
                 filterPlayers();

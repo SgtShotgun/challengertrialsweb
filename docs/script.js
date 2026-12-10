@@ -694,13 +694,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     eventInfo.appendChild(eventLabel);
 
+                    // Display the player's individual event score.
                     const scoreLabel = document.createElement('span');
                     scoreLabel.className = 'event-score';
                     scoreLabel.textContent =
                         Number(scoreValue).toLocaleString();
 
+                    // Display the player's rank relative to the event average.
+                    const rankLabel = document.createElement('span');
+                    rankLabel.className = 'event-rank';
+
+                    rankLabel.textContent =
+                        scoreEntry.rank == null
+                            ? '—'
+                            : Number(scoreEntry.rank).toFixed(2);
+
+                    // Group score and rank together.
+                    const eventMetrics = document.createElement('div');
+                    eventMetrics.className = 'event-metrics';
+
+                    eventMetrics.appendChild(scoreLabel);
+                    eventMetrics.appendChild(rankLabel);
+
                     scoreItem.appendChild(eventInfo);
-                    scoreItem.appendChild(scoreLabel);
+scoreItem.appendChild(eventMetrics);
 
                     scoresList.appendChild(scoreItem);
                 });

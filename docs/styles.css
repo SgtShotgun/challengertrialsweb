@@ -1409,8 +1409,26 @@ footer {
     flex-shrink: 0;
 }
 
-.event-name {
-    color: #ccc;
+.event-metrics {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    flex-shrink: 0;
+}
+
+.event-score {
+    font-weight: bold;
+    color: var(--gold-light);
+    min-width: 65px;
+    text-align: right;
+}
+
+.event-rank {
+    font-weight: bold;
+    color: var(--gold);
+    min-width: 50px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 
 .event-score {

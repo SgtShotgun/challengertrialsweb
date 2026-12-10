@@ -646,6 +646,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let previousEvents = [];
         let selectedEventIndex = 0;
+        let scoreRequestId = 0;
 
         // Team IDs are matched to your existing image filenames.
         const teamIcons = {
@@ -976,6 +977,125 @@ document.addEventListener('DOMContentLoaded', () => {
             return section;
         }
 
+        
+        function formatHistoricalScore(value) {
+            const score = Number(value ?? 0);
+
+            return Number.isFinite(score)
+                ? score.toLocaleString()
+                : '0';
+        }
+
+
+        function createHistoricalScoresSection(scoreData) {
+            const section = document.createElement('section');
+            section.className = 'event-detail-section';
+
+            const heading = document.createElement('h3');
+            heading.textContent = '📊 Historical Scores';
+            section.appendChild(heading);
+
+            const grid = document.createElement('div');
+            grid.className = 'historical-score-grid';
+
+            function createScorePanel(title, entries, type) {
+                const panel = document.createElement('div');
+                panel.className = 'historical-score-panel';
+
+                const panelHeading = document.createElement('h4');
+                panelHeading.textContent = title;
+                panel.appendChild(panelHeading);
+
+                if (!Array.isArray(entries) || entries.length === 0) {
+                    const empty = document.createElement('p');
+                    empty.className = 'no-data';
+                    empty.textContent = 'No scoring data available.';
+                    panel.appendChild(empty);
+                    return panel;
+                }
+
+                const list = document.createElement('div');
+                list.className = 'historical-score-list';
+
+                entries.forEach((entry, index) => {
+                    const row = document.createElement('div');
+                    row.className = 'historical-score-row';
+
+                    const rank = document.createElement('span');
+                    rank.className = 'historical-score-rank';
+                    rank.textContent = `#${index + 1}`;
+
+                    row.appendChild(rank);
+
+                    if (type === 'team') {
+                        const iconFile = getTeamIcon(entry.team_id);
+
+                        if (iconFile) {
+                            const icon = document.createElement('img');
+                            icon.className = 'historical-score-icon';
+                            icon.src = iconFile;
+                            icon.alt = '';
+                            row.appendChild(icon);
+                        }
+                    } else {
+                        const face = document.createElement('img');
+                        face.className = 'historical-score-icon';
+                        face.alt = '';
+
+                        const uuid = entry.participant_uuid;
+
+                        face.src = uuid
+                            ? `https://mc-heads.net/avatar/${encodeURIComponent(uuid)}/32`
+                            : 'https://mc-heads.net/avatar/steve/32';
+
+                        face.onerror = function () {
+                            this.onerror = null;
+                            this.src = 'https://mc-heads.net/avatar/steve/32';
+                        };
+
+                        row.appendChild(face);
+                    }
+
+                    const name = document.createElement('span');
+                    name.className = 'historical-score-name';
+                    name.textContent = type === 'team'
+                        ? (entry.display_name || entry.team_id || 'Unknown team')
+                        : (entry.ign || 'Unknown player');
+
+                    const score = document.createElement('span');
+                    score.className = 'historical-score-value';
+                    score.textContent = formatHistoricalScore(entry.score);
+
+                    row.appendChild(name);
+                    row.appendChild(score);
+
+                    list.appendChild(row);
+                });
+
+                panel.appendChild(list);
+                return panel;
+            }
+
+            grid.appendChild(
+                createScorePanel('🏆 Team Standings', scoreData.teams, 'team')
+            );
+
+            grid.appendChild(
+                createScorePanel('👤 Player Standings', scoreData.players, 'player')
+            );
+
+            section.appendChild(grid);
+
+            const note = document.createElement('p');
+            note.className = 'historical-score-note';
+            note.textContent =
+                'Team standings include game multipliers and staff adjustments. ' +
+                'Player standings use unmultiplied points.';
+
+            section.appendChild(note);
+
+            return section;
+        }
 
         function updateEventNavigation() {
             const total = previousEvents.length;
@@ -991,7 +1111,11 @@ document.addEventListener('DOMContentLoaded', () => {
             olderBtn.disabled = selectedEventIndex >= total - 1;
         }
 
-        function renderEvent(event) {
+        
+        async function renderEvent(event) {
+            const requestId = ++scoreRequestId;
+            const eventId = getEventId(event);
+
             detailTag.textContent = getEventDate(event);
             detailTitle.textContent = getEventTitle(event);
 
@@ -1005,21 +1129,74 @@ document.addEventListener('DOMContentLoaded', () => {
                 createPlayerRosterSection(event)
             );
 
-            detailInfo.appendChild(
-                showUnderConstruction(
-                    '📊 Historical Scores',
-                    'Historical team and player scores are not available yet.'
-                )
-            );
+            // Display a loading message while scores are retrieved.
+            const loadingSection = document.createElement('section');
+            loadingSection.className = 'event-detail-section';
+
+            const loadingHeading = document.createElement('h3');
+            loadingHeading.textContent = '📊 Historical Scores';
+
+            const loadingMessage = document.createElement('p');
+            loadingMessage.className = 'no-data';
+            loadingMessage.textContent = 'Loading historical scores...';
+
+            loadingSection.appendChild(loadingHeading);
+            loadingSection.appendChild(loadingMessage);
+
+            detailInfo.appendChild(loadingSection);
 
             detailInfo.appendChild(
                 createGameOrderSection(event.games)
             );
 
             updateEventNavigation();
-        }
 
-        
+            try {
+                const response = await fetch(
+                    `${API_BASE}/events/${encodeURIComponent(eventId)}/scores`,
+                    { cache: 'no-store' }
+                );
+
+                if (!response.ok) {
+                    throw new Error(
+                        `Score request failed: HTTP ${response.status}`
+                    );
+                }
+
+                const scoreData = await response.json();
+
+                // Ignore results from an event that is no longer selected.
+                if (requestId !== scoreRequestId) {
+                    return;
+                }
+
+                const scoresSection =
+                    createHistoricalScoresSection(scoreData);
+
+                loadingSection.replaceWith(scoresSection);
+
+            } catch (error) {
+                console.error('Unable to load historical scores:', error);
+
+                // Do not display errors from outdated requests.
+                if (requestId !== scoreRequestId) {
+                    return;
+                }
+
+                const errorMessage = document.createElement('p');
+                errorMessage.className = 'no-data';
+                errorMessage.textContent =
+                    'Unable to load historical scores. Please try again later.';
+
+                loadingSection.replaceChildren(
+                    Object.assign(document.createElement('h3'), {
+                        textContent: '📊 Historical Scores'
+                    }),
+                    errorMessage
+                );
+            }
+        }
+    
         async function loadEvents() {
             detailInfo.innerHTML =
                 '<p class="no-data">Loading events...</p>';

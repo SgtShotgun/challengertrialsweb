@@ -426,9 +426,33 @@ document.addEventListener('DOMContentLoaded', () => {
         function filterPlayers() {
             const searchTerm = searchInput.value.trim().toLowerCase();
 
-            const filteredPlayers = players.filter(player =>
-                player.name.toLowerCase().includes(searchTerm)
-            );
+            const filteredPlayers = players
+                .filter(player =>
+                    player.name.toLowerCase().includes(searchTerm)
+                )
+                .sort((a, b) => {
+                    const nameA = String(a.name ?? '').trim();
+                    const nameB = String(b.name ?? '').trim();
+
+                    function getSortGroup(name) {
+                        if (/^[0-9]/.test(name)) return 0;
+                        if (name.startsWith('_')) return 1;
+                        if (/^[a-z]/i.test(name)) return 2;
+                        return 3;
+                    }
+
+                    const groupDifference =
+                        getSortGroup(nameA) - getSortGroup(nameB);
+
+                    if (groupDifference !== 0) {
+                        return groupDifference;
+                    }
+
+                    return nameA.localeCompare(nameB, undefined, {
+                        numeric: true,
+                        sensitivity: 'base'
+                    });
+                });
 
             displayPlayers(filteredPlayers);
         }

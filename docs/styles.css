@@ -3656,3 +3656,98 @@ body.no-animations #player-modal .score-item {
 .event-game-card h2 {
     font-size: 1.25rem;
 }
+
+/* =========================================
+   EVENT TEAM STANDINGS
+   ========================================= */
+
+.event-team-standings-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.event-team-standing-card {
+    padding: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+}
+
+.event-team-standing-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.event-team-icon-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+}
+
+.event-team-icon-wrapper .historical-team-icon {
+    display: block;
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+}
+
+.event-winner-crown {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    max-width: 18px;
+    max-height: 18px;
+    object-fit: contain;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    pointer-events: none;
+}
+
+.event-team-total-score {
+    margin-left: auto;
+    font-weight: bold;
+    color: var(--gold);
+}
+
+.event-team-player-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.event-team-player-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 30px;
+    background: rgba(0, 0, 0, 0.2);
+    font-size: 0.85rem;
+}
+
+.event-team-player-face {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+.event-team-player-name {
+    white-space: nowrap;
+}
+
+.event-team-player-score {
+    color: var(--gold);
+    font-weight: bold;
+    white-space: nowrap;
+}

@@ -1394,6 +1394,21 @@ footer {
     align-items: center;
 }
 
+.event-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.event-team-icon {
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    flex-shrink: 0;
+}
+
 .event-name {
     color: #ccc;
 }
@@ -2827,6 +2842,23 @@ body.no-animations #game-modal .gallery-img {
 .leaderboard-position {
     color: var(--gold);
     font-weight: 700;
+}
+
+.leaderboard-player-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.leaderboard-player-head {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    object-fit: contain;
+    image-rendering: pixelated;
+    border-radius: 5px;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
 }
 
 .leaderboard-player-name {

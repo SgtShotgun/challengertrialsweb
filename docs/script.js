@@ -346,17 +346,45 @@ document.addEventListener('DOMContentLoaded', () => {
                 const position = document.createElement('span');
                 position.className = 'leaderboard-position';
                 position.textContent = `#${index + 1}`;
+                
+                const playerInfo = document.createElement('div');
+                playerInfo.className = 'leaderboard-player-info';
+
+                const head = document.createElement('img');
+                head.className = 'leaderboard-player-head';
+                head.alt = `${player.name}'s Minecraft head`;
+                head.loading = 'lazy';
+
+                const uuid = getPlayerUuid(player);
+
+                head.src = uuid
+                    ? `https://mc-heads.net/avatar/${uuid}/64`
+                    : 'https://mc-heads.net/avatar/MHF_Steve/64';
+
+                head.onerror = function () {
+                    if (uuid && !this.dataset.fallback) {
+                        this.dataset.fallback = 'crafatar';
+                        this.src = `https://crafatar.com/avatars/${uuid}?size=64&overlay`;
+                    } else {
+                        this.onerror = null;
+                        this.src = 'https://mc-heads.net/avatar/MHF_Steve/64';
+                    }
+                };
 
                 const name = document.createElement('span');
                 name.className = 'leaderboard-player-name';
                 name.textContent = player.name;
+
+                playerInfo.appendChild(head);
+                playerInfo.appendChild(name);
+
 
                 const rank = document.createElement('span');
                 rank.className = 'leaderboard-rank';
                 rank.textContent = Number(player.rank).toFixed(2);
 
                 entry.appendChild(position);
-                entry.appendChild(name);
+                entry.appendChild(playerInfo);
                 entry.appendChild(rank);
 
                 entry.addEventListener('click', () => showPlayerStats(player));
@@ -644,16 +672,34 @@ document.addEventListener('DOMContentLoaded', () => {
                     const scoreValue =
                         scoreEntry.score ?? scoreEntry;
 
+                    const eventInfo = document.createElement('div');
+                    eventInfo.className = 'event-info';
+
+                    const team = TEAM_ASSETS[scoreEntry.team_id];
+
+                    if (team) {
+                        const teamIcon = document.createElement('img');
+                        teamIcon.className = 'event-team-icon';
+                        teamIcon.src = team.icon;
+                        teamIcon.alt = team.name;
+                        teamIcon.title = team.name;
+                        teamIcon.loading = 'lazy';
+
+                        eventInfo.appendChild(teamIcon);
+                    }
+
                     const eventLabel = document.createElement('span');
                     eventLabel.className = 'event-name';
                     eventLabel.textContent = eventName;
+
+                    eventInfo.appendChild(eventLabel);
 
                     const scoreLabel = document.createElement('span');
                     scoreLabel.className = 'event-score';
                     scoreLabel.textContent =
                         Number(scoreValue).toLocaleString();
 
-                    scoreItem.appendChild(eventLabel);
+                    scoreItem.appendChild(eventInfo);
                     scoreItem.appendChild(scoreLabel);
 
                     scoresList.appendChild(scoreItem);

@@ -728,13 +728,12 @@ document.addEventListener('DOMContentLoaded', () => {
             return section;
         }
 
-        function createGameOrderSection(games) {
+        function createGameOrderSection(games, scoreGames, onGameClick) {
             const section = document.createElement('section');
             section.className = 'event-detail-section';
 
             const heading = document.createElement('h3');
             heading.textContent = '🎮 Game Order';
-
             section.appendChild(heading);
 
             const flow = document.createElement('div');
@@ -744,14 +743,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 const message = document.createElement('p');
                 message.className = 'no-data';
                 message.textContent = 'No game order available for this event.';
-
                 section.appendChild(message);
                 return section;
             }
 
+            const scoreGamesById = new Map(
+                (Array.isArray(scoreGames) ? scoreGames : []).map(game => [
+                    String(game.session_id),
+                    game
+                ])
+            );
+
             let displayedGames = 0;
 
-            games.forEach(game => {
+            games.forEach((game, index) => {
                 const gameKey = String(game.game_type || '')
                     .trim()
                     .toLowerCase()
@@ -759,33 +764,47 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const iconFile = gameIcons[gameKey];
 
-                // Skip game types that do not have a mapped icon.
                 if (!iconFile) {
                     console.warn('No icon mapped for game type:', game.game_type);
                     return;
                 }
 
-                // Add an arrow between game icons.
+                const scoreGame = scoreGamesById.get(String(game.id));
+
                 if (displayedGames > 0) {
                     const arrow = document.createElement('span');
                     arrow.className = 'game-order-arrow';
                     arrow.textContent = '→';
                     arrow.setAttribute('aria-hidden', 'true');
-
                     flow.appendChild(arrow);
                 }
+
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'game-order-button';
+                button.disabled = !scoreGame;
+                button.title = scoreGame
+                    ? `View ${game.game_type} scores`
+                    : 'Scores unavailable for this game';
 
                 const icon = document.createElement('img');
                 icon.className = 'game-order-icon';
                 icon.src = iconFile;
-                icon.alt = `Game ${displayedGames + 1}`;
-                icon.title = `Game ${displayedGames + 1}`;
+                icon.alt = `Game ${index + 1}`;
 
                 icon.onerror = function () {
-                    this.style.display = 'none';
+                    button.style.display = 'none';
                 };
 
-                flow.appendChild(icon);
+                button.appendChild(icon);
+
+                if (scoreGame) {
+                    button.addEventListener('click', () => {
+                        onGameClick(scoreGame);
+                    });
+                }
+
+                flow.appendChild(button);
                 displayedGames++;
             });
 
@@ -793,13 +812,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const message = document.createElement('p');
                 message.className = 'no-data';
                 message.textContent = 'Game icons are not available for this event.';
-
                 section.appendChild(message);
                 return section;
             }
 
             section.appendChild(flow);
-
             return section;
         }
         
@@ -986,6 +1003,44 @@ document.addEventListener('DOMContentLoaded', () => {
                 : '0';
         }
 
+        function createGameScoreSection(game, onBack) {
+            const section = document.createElement('section');
+            section.className = 'event-detail-section';
+
+            const backButton = document.createElement('button');
+            backButton.type = 'button';
+            backButton.className = 'game-score-back';
+            backButton.textContent = '← Back to Event Standings';
+            backButton.addEventListener('click', onBack);
+
+            section.appendChild(backButton);
+
+            const gameName = String(game.game_type || 'Game')
+                .replace(/_/g, ' ')
+                .replace(/\b\w/g, letter => letter.toUpperCase());
+
+            const heading = document.createElement('h3');
+            heading.textContent = `🎮 ${gameName} Scores`;
+            section.appendChild(heading);
+
+            const multiplier = document.createElement('p');
+            multiplier.className = 'historical-score-note';
+            multiplier.textContent =
+                `Game multiplier: ${Number(game.multiplier ?? 1)}x`;
+
+            section.appendChild(multiplier);
+
+            section.appendChild(
+                createHistoricalScoresSection(
+                    {
+                        teams: game.teams,
+                        players: game.players
+                    }
+                )
+            );
+
+            return section;
+        }
 
         function createHistoricalScoresSection(scoreData) {
             const section = document.createElement('section');
@@ -1145,9 +1200,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             detailInfo.appendChild(loadingSection);
 
-            detailInfo.appendChild(
-                createGameOrderSection(event.games)
+            const gameOrderSection = createGameOrderSection(
+                event.games,
+                [],
+                () => {}
             );
+
+            detailInfo.appendChild(gameOrderSection);
 
             updateEventNavigation();
 
@@ -1174,6 +1233,24 @@ document.addEventListener('DOMContentLoaded', () => {
                     createHistoricalScoresSection(scoreData);
 
                 loadingSection.replaceWith(scoresSection);
+
+                // Rebuild Game Order now that the game scores are available.
+                const updatedGameOrder = createGameOrderSection(
+                    event.games,
+                    scoreData.games,
+                    game => {
+                        const gameSection = createGameScoreSection(
+                            game,
+                            () => {
+                                gameSection.replaceWith(scoresSection);
+                            }
+                        );
+
+                        scoresSection.replaceWith(gameSection);
+                    }
+                );
+
+gameOrderSection.replaceWith(updatedGameOrder);
 
             } catch (error) {
                 console.error('Unable to load historical scores:', error);

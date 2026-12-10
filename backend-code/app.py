@@ -383,14 +383,14 @@ def get_event_scores(event_id):
             if game is None:
                 continue
 
-            # Team scores in the individual game view
-            # are deliberately UNMULTIPLIED.
+            # Game team scores use the multiplier,
+            # with each score event rounded down.
             game_team = ensure_team_score(
                 game["teams"],
                 team_id
             )
 
-            game_team["score"] += points
+            game_team["score"] += multiplied_points
 
             # Player scores are also unmultiplied.
             if uuid is not None:

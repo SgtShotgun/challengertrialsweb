@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-
+from decimal import Decimal
 import mysql.connector
 from dotenv import load_dotenv
 
@@ -289,6 +289,53 @@ def fetch_event_score_events(conn, event_id):
 
     return fetch_all(conn, query, (event_id,))
 
+def fetch_player_event_scores(conn, event_id):
+    """
+    Returns every participant's unmultiplied individual score
+    for one event, along with the event's average score.
+
+    Participants with no score events are included with a score of 0.
+    """
+
+    participants = fetch_event_participants(conn, event_id)
+    score_events = fetch_event_score_events(conn, event_id)
+
+    # Initialize every event participant at zero.
+    player_scores = {}
+
+    for participant in participants:
+        uuid = str(participant["participant_uuid"])
+
+        player_scores[uuid] = {
+            "score": Decimal("0"),
+            "ign": participant["ign"]
+        }
+
+    # Add individual score events without applying multipliers.
+    for row in score_events:
+        uuid = row["participant_uuid"]
+
+        if uuid is None:
+            continue
+
+        player_key = str(uuid)
+
+        if player_key not in player_scores:
+            continue
+
+        player_scores[player_key]["score"] += Decimal(
+            str(row["points_base"])
+        )
+
+    # Calculate the average across all event participants,
+    # including participants whose score is zero.
+    event_average = calculate_event_average([
+        player["score"]
+        for player in player_scores.values()
+    ])
+
+    return player_scores, event_average
+
 def fetch_event_team_standings(conn, event_id):
     query = """
         SELECT
@@ -555,6 +602,45 @@ def fetch_player_statistics(conn):
 
     players = fetch_all(conn, query)
 
+    # Retrieve completed events for individual score calculations.
+    completed_events = fetch_completed_events(conn)
+
+    # Store each player's event history and rank calculations.
+    player_scores = {}
+    player_event_ranks = {}
+    player_score_totals = {}
+
+    for event in completed_events:
+        event_id = event["id"]
+
+        event_players, event_average = fetch_player_event_scores(
+            conn,
+            event_id
+        )
+
+        for uuid, player_data in event_players.items():
+            score = player_data["score"]
+
+            event_rank = calculate_player_event_rank(
+                score,
+                event_average
+            )
+
+            player_scores.setdefault(uuid, []).append({
+                "event_id": event_id,
+                "event": event["plain_display_name"],
+                "score": score,
+                "rank": event_rank
+            })
+
+            player_event_ranks.setdefault(uuid, []).append(
+                event_rank
+            )
+
+            player_score_totals[uuid] = (
+                player_score_totals.get(uuid, Decimal("0")) + score
+            )
+
     # Retrieve every unique team each player has represented.
     teams_query = """
         SELECT DISTINCT
@@ -614,22 +700,45 @@ def fetch_player_statistics(conn):
         })
 
     # Assemble final player profiles.
-    return [
-        {
+    result = []
+
+    for player in players:
+        uuid = player["uuid"]
+        player_key = str(uuid)
+
+        event_history = player_scores.get(player_key, [])
+        event_count = len(event_history)
+
+        # Average individual score across events played.
+        average_score = None
+
+        if event_count > 0:
+            average_score = (
+                player_score_totals[player_key] / event_count
+            )
+
+        result.append({
             "name": player["name"],
-            "uuid": player["uuid"],
+            "uuid": uuid,
             "won": int(player["won"] or 0),
-            "rank": None,
-            "avg": None,
+
+            # Overall rank is the average of event ranks.
+            "rank": calculate_overall_rank(
+                player_event_ranks.get(player_key, [])
+            ),
+
+            "avg": average_score,
             "events": int(player["events"] or 0),
-            "scores": [],
-            "teams": sorted(player_teams.get(player["uuid"], set())),
-            "wins": player_wins.get(player["uuid"], [])
-        }
-        for player in players
-    ]
+            "scores": event_history,
 
+            "teams": sorted(
+                player_teams.get(uuid, set())
+            ),
 
+            "wins": player_wins.get(uuid, [])
+        })
+
+    return result
 
 # ============================================================
 # PLAYER RANK CALCULATIONS
@@ -670,16 +779,17 @@ def calculate_player_event_rank(player_score, event_average):
 
 def calculate_overall_rank(event_ranks):
     """
-    Calculates a player's overall rank by averaging
-    their individual event ranks.
+    Calculates overall rank by dividing the sum of valid
+    event ranks by the total number of events played.
     """
+
+    if not event_ranks:
+        return None
 
     valid_ranks = [
         rank for rank in event_ranks
         if rank is not None
     ]
 
-    if not valid_ranks:
-        return None
+    return sum(valid_ranks) / len(event_ranks)
 
-    return sum(valid_ranks) / len(valid_ranks)

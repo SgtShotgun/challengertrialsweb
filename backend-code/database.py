@@ -308,7 +308,8 @@ def fetch_player_event_scores(conn, event_id):
 
         player_scores[uuid] = {
             "score": Decimal("0"),
-            "ign": participant["ign"]
+            "ign": participant["ign"],
+            "team_id": participant["team_id"]
         }
 
     # Add individual score events without applying multipliers.
@@ -629,6 +630,7 @@ def fetch_player_statistics(conn):
             player_scores.setdefault(uuid, []).append({
                 "event_id": event_id,
                 "event": event["plain_display_name"],
+                "team_id": player_data["team_id"],
                 "score": score,
                 "rank": event_rank
             })

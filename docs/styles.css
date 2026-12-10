@@ -3629,41 +3629,30 @@ body.no-animations #player-modal .score-item {
     }
 }
 
-.game-information-flow {
+/* Selected Game Information card */
+
+.game-information-card-container {
     display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
+    justify-content: flex-start;
     margin-top: 15px;
 }
 
-.game-information-button {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-width: 95px;
-    padding: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.04);
-    color: inherit;
+.event-game-card {
+    width: min(100%, 320px);
+    min-height: 165px;
     cursor: pointer;
-    transition: background 0.2s ease, border-color 0.2s ease;
 }
 
-.game-information-button:hover {
-    border-color: var(--gold);
-    background: rgba(255, 255, 255, 0.1);
+.event-game-card .game-card-content {
+    padding: 22px 15px;
 }
 
-.game-information-icon {
-    width: 48px;
-    height: 48px;
-    object-fit: contain;
+.event-game-card .game-card-icon {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 10px;
 }
 
-.game-information-button span {
-    font-size: 0.85rem;
-    text-align: center;
+.event-game-card h2 {
+    font-size: 1.25rem;
 }

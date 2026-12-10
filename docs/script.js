@@ -950,7 +950,7 @@ scoreItem.appendChild(eventMetrics);
             gameCard.click();
         }
 
-        function createGameInformationSection(games) {
+        function createGameInformationSection(game) {
             const section = document.createElement('section');
             section.className = 'event-detail-section game-information-section';
 
@@ -958,55 +958,55 @@ scoreItem.appendChild(eventMetrics);
             heading.textContent = 'ℹ️ Game Information';
             section.appendChild(heading);
 
-            const flow = document.createElement('div');
-            flow.className = 'game-information-flow';
+            const cardContainer = document.createElement('div');
+            cardContainer.className = 'game-information-card-container';
 
-            if (!Array.isArray(games) || games.length === 0) {
-                const message = document.createElement('p');
-                message.className = 'no-data';
-                message.textContent = 'No game information available.';
-                section.appendChild(message);
-                return section;
-            }
+            function updateSelectedGame(selectedGame) {
+                cardContainer.innerHTML = '';
 
-            games.forEach(game => {
-                const gameKey = String(game.game_type || '')
+                if (!selectedGame) {
+                    const message = document.createElement('p');
+                    message.className = 'no-data';
+                    message.textContent = 'No game information available.';
+                    cardContainer.appendChild(message);
+                    return;
+                }
+
+                const gameKey = String(selectedGame.game_type || '')
                     .trim()
                     .toLowerCase()
-                    .replace(/-/g, '_');
+                    .replace(/_/g, '-');
 
-                const iconFile = gameIcons[gameKey];
+                const originalCard = Array.from(
+                    document.querySelectorAll('.game-card')
+                ).find(card => card.getAttribute('data-game') === gameKey);
 
-                if (!iconFile) return;
+                if (!originalCard) {
+                    const message = document.createElement('p');
+                    message.className = 'no-data';
+                    message.textContent = 'Game information is unavailable.';
+                    cardContainer.appendChild(message);
+                    return;
+                }
 
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'game-information-button';
+                // Reuse the actual Games-tab card design.
+                const card = originalCard.cloneNode(true);
+                card.classList.add('event-game-card');
 
-                const gameName = String(game.game_type || 'Game')
-                    .replace(/[_-]/g, ' ')
-                    .replace(/\b\w/g, letter => letter.toUpperCase());
-
-                button.title = `View ${gameName} information`;
-
-                const icon = document.createElement('img');
-                icon.src = iconFile;
-                icon.alt = '';
-                icon.className = 'game-information-icon';
-
-                const label = document.createElement('span');
-                label.textContent = gameName;
-
-                button.append(icon, label);
-
-                button.addEventListener('click', () => {
-                    openEventGameModal(game);
+                card.addEventListener('click', () => {
+                    openEventGameModal(selectedGame);
                 });
 
-                flow.appendChild(button);
-            });
+                cardContainer.appendChild(card);
+            }
 
-            section.appendChild(flow);
+            updateSelectedGame(game);
+
+            section.appendChild(cardContainer);
+
+            // Allow renderEvent to update the displayed game.
+            section.updateSelectedGame = updateSelectedGame;
+
             return section;
         }
         
@@ -1389,7 +1389,7 @@ scoreItem.appendChild(eventMetrics);
             loadingSection.appendChild(loadingMessage);
 
             const gameInformationSection =
-                createGameInformationSection(event.games);
+                createGameInformationSection(event.games?.[0]);
 
             detailInfo.appendChild(gameInformationSection);
 
@@ -1439,6 +1439,12 @@ scoreItem.appendChild(eventMetrics);
                     event.games,
                     scoreData.games,
                     (game, button) => {
+                        // Update Game Information to show the selected game.
+                        const selectedEventGame = event.games.find(
+                            eventGame => String(eventGame.id) === String(game.session_id)
+                        );
+
+                        gameInformationSection.updateSelectedGame(selectedEventGame);
                         // Remove the highlight from the previously selected game.
                         if (activeGameButton) {
                             activeGameButton.classList.remove('is-selected');

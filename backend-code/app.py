@@ -329,7 +329,12 @@ def get_event_scores(event_id):
                 team_id
             )
 
-            event_team["score"] += points * multiplier
+            # Apply the multiplier and round this individual score down.
+            multiplied_points = (points * multiplier).to_integral_value(
+                rounding=ROUND_FLOOR
+            )
+
+            event_team["score"] += multiplied_points
 
             # -----------------------------------------------
             # EVENT-WIDE PLAYER TOTAL
@@ -437,12 +442,6 @@ def get_event_scores(event_id):
 
                 "score_events": game["score_events"]
             })
-
-        # Round final event-wide team totals up to whole points.
-        for team_score in event_team_totals.values():
-            team_score["score"] = team_score["score"].to_integral_value(
-                rounding=ROUND_FLOOR
-            )
 
         result = {
             "event_id": event_id,

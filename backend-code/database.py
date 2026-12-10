@@ -227,6 +227,7 @@ def fetch_event_game_sessions(conn, event_id):
             id,
             event_id,
             game_type,
+            multiplier,
             start_time
         FROM game_sessions
         WHERE event_id = %s
@@ -234,6 +235,56 @@ def fetch_event_game_sessions(conn, event_id):
         ORDER BY
             start_time ASC,
             id ASC
+    """
+
+    return fetch_all(conn, query, (event_id,))
+
+
+def fetch_event_score_events(conn, event_id):
+    """
+    Retrieves score events belonging to an event.
+
+    Includes:
+    - Scores attached to valid, non-undone game sessions.
+    - Staff adjustments with a NULL session_id.
+
+    Excludes scores attached to undone sessions.
+    """
+
+    query = """
+        SELECT
+            se.id,
+            se.source_type,
+            se.session_id,
+            se.event_id,
+            se.participant_uuid,
+            se.team_id,
+            se.points_base,
+            se.reason,
+            se.created_at,
+
+            gs.game_type,
+            gs.multiplier,
+
+            p.ign
+
+        FROM score_events se
+
+        LEFT JOIN game_sessions gs
+            ON gs.id = se.session_id
+
+        LEFT JOIN all_players p
+            ON p.uuid = se.participant_uuid
+
+        WHERE se.event_id = %s
+          AND (
+              se.session_id IS NULL
+              OR gs.session_undone = FALSE
+          )
+
+        ORDER BY
+            se.created_at ASC,
+            se.id ASC
     """
 
     return fetch_all(conn, query, (event_id,))

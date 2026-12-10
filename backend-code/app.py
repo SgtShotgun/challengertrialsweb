@@ -1,6 +1,6 @@
 from flask import Flask, jsonify
 from flask_cors import CORS
-from decimal import Decimal
+from decimal import Decimal, ROUND_CEILING
 from datetime import date, datetime
 from uuid import UUID
 
@@ -437,6 +437,12 @@ def get_event_scores(event_id):
 
                 "score_events": game["score_events"]
             })
+
+        # Round final event-wide team totals up to whole points.
+        for team_score in event_team_totals.values():
+            team_score["score"] = team_score["score"].to_integral_value(
+                rounding=ROUND_CEILING
+            )
 
         result = {
             "event_id": event_id,

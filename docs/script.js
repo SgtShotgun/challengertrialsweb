@@ -932,10 +932,14 @@ scoreItem.appendChild(eventMetrics);
         }
 
         function openEventGameModal(game) {
-            const gameKey = String(game.game_type || '')
+            let gameKey = String(game.game_type || '')
                 .trim()
                 .toLowerCase()
                 .replace(/_/g, '-');
+
+            if (gameKey === 'foot-race') {
+                gameKey = 'footrace';
+            }
 
             // Reuse the existing Games-tab card and its click handler.
             const gameCard = Array.from(
@@ -972,10 +976,14 @@ scoreItem.appendChild(eventMetrics);
                     return;
                 }
 
-                const gameKey = String(selectedGame.game_type || '')
+                let gameKey = String(selectedGame.game_type || '')
                     .trim()
                     .toLowerCase()
                     .replace(/_/g, '-');
+
+                if (gameKey === 'foot-race') {
+                    gameKey = 'footrace';
+                }
 
                 const originalCard = Array.from(
                     document.querySelectorAll('.game-card')

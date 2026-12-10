@@ -885,7 +885,31 @@ document.addEventListener('DOMContentLoaded', () => {
                 const playerList = document.createElement('div');
                 playerList.className = 'historical-player-list';
 
-                teamParticipants.forEach(participant => {
+                const sortedTeamParticipants = [...teamParticipants].sort((a, b) => {
+                    const nameA = String(a.ign ?? '').trim();
+                    const nameB = String(b.ign ?? '').trim();
+
+                    function getSortGroup(name) {
+                        if (/^[0-9]/.test(name)) return 0;
+                        if (name.startsWith('_')) return 1;
+                        if (/^[a-z]/i.test(name)) return 2;
+                        return 3;
+                    }
+
+                    const groupDifference =
+                        getSortGroup(nameA) - getSortGroup(nameB);
+
+                    if (groupDifference !== 0) {
+                        return groupDifference;
+                    }
+
+                    return nameA.localeCompare(nameB, undefined, {
+                        numeric: true,
+                        sensitivity: 'base'
+                    });
+                });
+
+                sortedTeamParticipants.forEach(participant => {
                     const row = document.createElement('div');
                     row.className = 'historical-player-row';
 
@@ -944,10 +968,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         function renderEvent(event) {
-            console.log('Selected event:', event);
-            console.log('Teams:', event.teams);
-            console.log('Participants:', event.participants);
-            console.log('Games:', event.games);
             detailTag.textContent = getEventDate(event);
             detailTitle.textContent = getEventTitle(event);
 

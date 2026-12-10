@@ -930,6 +930,85 @@ scoreItem.appendChild(eventMetrics);
             section.appendChild(flow);
             return section;
         }
+
+        function openEventGameModal(game) {
+            const gameKey = String(game.game_type || '')
+                .trim()
+                .toLowerCase()
+                .replace(/_/g, '-');
+
+            // Reuse the existing Games-tab card and its click handler.
+            const gameCard = Array.from(
+                document.querySelectorAll('.game-card')
+            ).find(card => card.getAttribute('data-game') === gameKey);
+
+            if (!gameCard) {
+                console.warn('No Games-tab modal found for:', gameKey);
+                return;
+            }
+
+            gameCard.click();
+        }
+
+        function createGameInformationSection(games) {
+            const section = document.createElement('section');
+            section.className = 'event-detail-section game-information-section';
+
+            const heading = document.createElement('h3');
+            heading.textContent = 'ℹ️ Game Information';
+            section.appendChild(heading);
+
+            const flow = document.createElement('div');
+            flow.className = 'game-information-flow';
+
+            if (!Array.isArray(games) || games.length === 0) {
+                const message = document.createElement('p');
+                message.className = 'no-data';
+                message.textContent = 'No game information available.';
+                section.appendChild(message);
+                return section;
+            }
+
+            games.forEach(game => {
+                const gameKey = String(game.game_type || '')
+                    .trim()
+                    .toLowerCase()
+                    .replace(/-/g, '_');
+
+                const iconFile = gameIcons[gameKey];
+
+                if (!iconFile) return;
+
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'game-information-button';
+
+                const gameName = String(game.game_type || 'Game')
+                    .replace(/[_-]/g, ' ')
+                    .replace(/\b\w/g, letter => letter.toUpperCase());
+
+                button.title = `View ${gameName} information`;
+
+                const icon = document.createElement('img');
+                icon.src = iconFile;
+                icon.alt = '';
+                icon.className = 'game-information-icon';
+
+                const label = document.createElement('span');
+                label.textContent = gameName;
+
+                button.append(icon, label);
+
+                button.addEventListener('click', () => {
+                    openEventGameModal(game);
+                });
+
+                flow.appendChild(button);
+            });
+
+            section.appendChild(flow);
+            return section;
+        }
         
         function createTeamParticipationSection(event) {
             const section = document.createElement('section');
@@ -1309,7 +1388,11 @@ scoreItem.appendChild(eventMetrics);
             loadingSection.appendChild(loadingHeading);
             loadingSection.appendChild(loadingMessage);
 
-           // Keep Game Order visible above the score display.
+            const gameInformationSection =
+                createGameInformationSection(event.games);
+
+            detailInfo.appendChild(gameInformationSection);
+
             const gameOrderSection = createGameOrderSection(
                 event.games,
                 [],
@@ -1388,8 +1471,6 @@ scoreItem.appendChild(eventMetrics);
 
                 // Update Game Order with the available game scores.
                 gameOrderSection.replaceWith(updatedGameOrder);
-
-gameOrderSection.replaceWith(updatedGameOrder);
 
             } catch (error) {
                 console.error('Unable to load historical scores:', error);

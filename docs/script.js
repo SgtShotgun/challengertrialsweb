@@ -911,7 +911,7 @@ scoreItem.appendChild(eventMetrics);
 
                 if (scoreGame) {
                     button.addEventListener('click', () => {
-                        onGameClick(scoreGame);
+                        onGameClick(scoreGame, button);
                     });
                 }
 
@@ -1309,8 +1309,7 @@ scoreItem.appendChild(eventMetrics);
             loadingSection.appendChild(loadingHeading);
             loadingSection.appendChild(loadingMessage);
 
-            detailInfo.appendChild(loadingSection);
-
+           // Keep Game Order visible above the score display.
             const gameOrderSection = createGameOrderSection(
                 event.games,
                 [],
@@ -1318,6 +1317,9 @@ scoreItem.appendChild(eventMetrics);
             );
 
             detailInfo.appendChild(gameOrderSection);
+
+            // Display a loading message while scores are retrieved.
+            detailInfo.appendChild(loadingSection);
 
             updateEventNavigation();
 
@@ -1345,21 +1347,47 @@ scoreItem.appendChild(eventMetrics);
 
                 loadingSection.replaceWith(scoresSection);
 
-                // Rebuild Game Order now that the game scores are available.
+                // Track whichever score view is currently displayed.
+                let activeScoreView = scoresSection;
+                let activeGameButton = null;
+
+                // Rebuild Game Order now that game scores are available.
                 const updatedGameOrder = createGameOrderSection(
                     event.games,
                     scoreData.games,
-                    game => {
+                    (game, button) => {
+                        // Remove the highlight from the previously selected game.
+                        if (activeGameButton) {
+                            activeGameButton.classList.remove('is-selected');
+                        }
+
+                        // Highlight the newly selected game.
+                        button.classList.add('is-selected');
+                        activeGameButton = button;
+
+                        // Create the selected game's score view.
+                        // Create the selected game's score view.
                         const gameSection = createGameScoreSection(
                             game,
                             () => {
-                                gameSection.replaceWith(scoresSection);
+                                if (activeGameButton) {
+                                    activeGameButton.classList.remove('is-selected');
+                                    activeGameButton = null;
+                                }
+                                // Return to the event's overall standings.
+                                activeScoreView.replaceWith(scoresSection);
+                                activeScoreView = scoresSection;
                             }
                         );
 
-                        scoresSection.replaceWith(gameSection);
+                        // Replace only the score display, not Game Order.
+                        activeScoreView.replaceWith(gameSection);
+                        activeScoreView = gameSection;
                     }
                 );
+
+                // Update Game Order with the available game scores.
+                gameOrderSection.replaceWith(updatedGameOrder);
 
 gameOrderSection.replaceWith(updatedGameOrder);
 

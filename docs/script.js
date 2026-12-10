@@ -1018,143 +1018,131 @@ scoreItem.appendChild(eventMetrics);
             return section;
         }
         
-        function createTeamParticipationSection(event) {
+        function createTeamStandingsSection(event, scoreData) {
             const section = document.createElement('section');
-            section.className = 'event-detail-section';
+            section.className = 'event-detail-section team-standings-section';
 
             const heading = document.createElement('h3');
-            heading.textContent = '🏆 Participating Teams';
+            heading.textContent = '🏆 Team Standings';
             section.appendChild(heading);
 
             const teams = Array.isArray(event.teams) ? event.teams : [];
+            const participants = Array.isArray(event.participants)
+                ? event.participants
+                : [];
 
-            if (teams.length === 0) {
-                const message = document.createElement('p');
-                message.className = 'no-data';
-                message.textContent = 'No team information available.';
-                section.appendChild(message);
-                return section;
-            }
+            const teamScores = Array.isArray(scoreData.teams)
+                ? scoreData.teams
+                : [];
+
+            const playerScores = Array.isArray(scoreData.players)
+                ? scoreData.players
+                : [];
+
+            const playerScoresByUuid = new Map(
+                playerScores
+                    .filter(player => player.participant_uuid)
+                    .map(player => [
+                        String(player.participant_uuid),
+                        player
+                    ])
+            );
+
+            const teamScoresById = new Map(
+                teamScores.map(team => [String(team.team_id), team])
+            );
+
+            const participantsByTeam = new Map();
+
+            participants.forEach(player => {
+                const teamId = String(player.team_id);
+
+                if (!participantsByTeam.has(teamId)) {
+                    participantsByTeam.set(teamId, []);
+                }
+
+                participantsByTeam.get(teamId).push(player);
+            });
+
+            // Display teams in order of their final scores.
+            const sortedTeams = [...teams].sort((a, b) => {
+                const scoreA = Number(
+                    teamScoresById.get(String(a.team_id))?.score ?? 0
+                );
+
+                const scoreB = Number(
+                    teamScoresById.get(String(b.team_id))?.score ?? 0
+                );
+
+                return scoreB - scoreA;
+            });
 
             const teamList = document.createElement('div');
-            teamList.className = 'historical-team-list';
+            teamList.className = 'event-team-standings-list';
 
-            teams.forEach(team => {
-                const row = document.createElement('div');
-                row.className = 'historical-team-row';
+            sortedTeams.forEach((team, index) => {
+                const teamId = String(team.team_id);
+                const teamScore = teamScoresById.get(teamId);
 
-                const iconFile = getTeamIcon(team.team_id);
+                const card = document.createElement('div');
+                card.className = 'event-team-standing-card';
+
+                const header = document.createElement('div');
+                header.className = 'event-team-standing-header';
+
+                const iconWrapper = document.createElement('div');
+                iconWrapper.className = 'event-team-icon-wrapper';
+
+                // Show the crown above the winning team's icon.
+                if (index === 0) {
+                    const crown = document.createElement('img');
+                    crown.src = 'favicon.png';
+                    crown.alt = 'Winner';
+                    crown.className = 'event-winner-crown';
+                    iconWrapper.appendChild(crown);
+                }
+
+                const iconFile = getTeamIcon(teamId);
 
                 if (iconFile) {
                     const icon = document.createElement('img');
                     icon.src = iconFile;
                     icon.alt = '';
                     icon.className = 'historical-team-icon';
-                    row.appendChild(icon);
+                    iconWrapper.appendChild(icon);
                 }
 
                 const name = document.createElement('span');
                 name.className = 'historical-team-name';
-                name.textContent = team.display_name || team.team_id;
+                name.textContent = team.display_name || teamId;
 
-                const count = document.createElement('span');
-                count.className = 'historical-team-count';
-                count.textContent =
-                    `${team.participant_count ?? 0} players`;
+                const score = document.createElement('span');
+                score.className = 'event-team-total-score';
+                score.textContent = formatHistoricalScore(teamScore?.score);
 
-                row.appendChild(name);
-                row.appendChild(count);
-                teamList.appendChild(row);
-            });
+                header.appendChild(iconWrapper);
+                header.appendChild(name);
+                header.appendChild(score);
 
-            section.appendChild(teamList);
-            return section;
-        }
-
-
-        function createPlayerRosterSection(event) {
-            const section = document.createElement('section');
-            section.className = 'event-detail-section';
-
-            const heading = document.createElement('h3');
-            heading.textContent = '👤 Player Roster';
-            section.appendChild(heading);
-
-            const participants = Array.isArray(event.participants)
-                ? event.participants
-                : [];
-
-            const teams = Array.isArray(event.teams) ? event.teams : [];
-
-            if (participants.length === 0) {
-                const message = document.createElement('p');
-                message.className = 'no-data';
-                message.textContent = 'No player information available.';
-                section.appendChild(message);
-                return section;
-            }
-
-            const participantsByTeam = new Map();
-
-            participants.forEach(participant => {
-                const teamId = String(participant.team_id);
-
-                if (!participantsByTeam.has(teamId)) {
-                    participantsByTeam.set(teamId, []);
-                }
-
-                participantsByTeam.get(teamId).push(participant);
-            });
-
-            const roster = document.createElement('div');
-            roster.className = 'historical-player-roster';
-
-            teams.forEach(team => {
-                const teamParticipants =
-                    participantsByTeam.get(String(team.team_id)) || [];
-
-                if (teamParticipants.length === 0) return;
-
-                const group = document.createElement('div');
-                group.className = 'historical-player-group';
-
-                const teamHeading = document.createElement('h4');
-                teamHeading.textContent = team.display_name || team.team_id;
-                group.appendChild(teamHeading);
+                card.appendChild(header);
 
                 const playerList = document.createElement('div');
-                playerList.className = 'historical-player-list';
+                playerList.className = 'event-team-player-list';
 
-                const sortedTeamParticipants = [...teamParticipants].sort((a, b) => {
-                    const nameA = String(a.ign ?? '').trim();
-                    const nameB = String(b.ign ?? '').trim();
+                const teamPlayers = participantsByTeam.get(teamId) || [];
 
-                    function getSortGroup(name) {
-                        if (/^[0-9]/.test(name)) return 0;
-                        if (name.startsWith('_')) return 1;
-                        if (/^[a-z]/i.test(name)) return 2;
-                        return 3;
-                    }
+                teamPlayers.forEach(participant => {
+                    const playerScore = participant.participant_uuid
+                        ? playerScoresByUuid.get(
+                            String(participant.participant_uuid)
+                        )
+                        : null;
 
-                    const groupDifference =
-                        getSortGroup(nameA) - getSortGroup(nameB);
-
-                    if (groupDifference !== 0) {
-                        return groupDifference;
-                    }
-
-                    return nameA.localeCompare(nameB, undefined, {
-                        numeric: true,
-                        sensitivity: 'base'
-                    });
-                });
-
-                sortedTeamParticipants.forEach(participant => {
-                    const row = document.createElement('div');
-                    row.className = 'historical-player-row';
+                    const pill = document.createElement('div');
+                    pill.className = 'event-team-player-pill';
 
                     const face = document.createElement('img');
-                    face.className = 'historical-player-face';
+                    face.className = 'event-team-player-face';
                     face.alt = '';
 
                     const uuid = participant.participant_uuid;
@@ -1168,31 +1156,32 @@ scoreItem.appendChild(eventMetrics);
                         this.src = 'https://mc-heads.net/avatar/steve/32';
                     };
 
-                    const name = document.createElement('span');
-                    name.textContent = participant.ign || 'Unknown player';
+                    const playerName = document.createElement('span');
+                    playerName.className = 'event-team-player-name';
+                    playerName.textContent = participant.ign || 'Unknown player';
 
-                    row.appendChild(face);
-                    row.appendChild(name);
+                    const playerPoints = document.createElement('span');
+                    playerPoints.className = 'event-team-player-score';
+                    playerPoints.textContent = formatHistoricalScore(
+                        playerScore?.score ?? 0
+                    );
 
-                    if (participant.substitute) {
-                        const substitute = document.createElement('span');
-                        substitute.className = 'historical-substitute-label';
-                        substitute.textContent = 'Substitute';
-                        row.appendChild(substitute);
-                    }
+                    pill.appendChild(face);
+                    pill.appendChild(playerName);
+                    pill.appendChild(playerPoints);
 
-                    playerList.appendChild(row);
+                    playerList.appendChild(pill);
                 });
 
-                group.appendChild(playerList);
-                roster.appendChild(group);
+                card.appendChild(playerList);
+                teamList.appendChild(card);
             });
 
-            section.appendChild(roster);
+            section.appendChild(teamList);
+
             return section;
         }
-
-        
+  
         function formatHistoricalScore(value) {
             const score = Number(value ?? 0);
 
@@ -1374,13 +1363,13 @@ scoreItem.appendChild(eventMetrics);
 
             detailInfo.innerHTML = '';
 
-            detailInfo.appendChild(
-                createTeamParticipationSection(event)
-            );
+            const teamStandingsLoading = document.createElement('section');
+            teamStandingsLoading.className = 'event-detail-section';
+            teamStandingsLoading.innerHTML =
+                '<h3>🏆 Team Standings</h3>' +
+                '<p class="no-data">Loading team standings...</p>';
 
-            detailInfo.appendChild(
-                createPlayerRosterSection(event)
-            );
+            detailInfo.appendChild(teamStandingsLoading);
 
             // Display a loading message while scores are retrieved.
             const loadingSection = document.createElement('section');
@@ -1432,6 +1421,11 @@ scoreItem.appendChild(eventMetrics);
                 if (requestId !== scoreRequestId) {
                     return;
                 }
+
+                const teamStandingsSection =
+                    createTeamStandingsSection(event, scoreData);
+
+                teamStandingsLoading.replaceWith(teamStandingsSection);
 
                 const scoresSection =
                     createHistoricalScoresSection(scoreData);

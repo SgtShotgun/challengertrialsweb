@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let animationsEnabled = localStorage.getItem('tabAnimations') !== 'false';
     let twitchEmbed = null;
     let liveStandingsInterval = null;
+    let eventRefreshController = null;
 
     function updateAnimationToggle() {
         animationToggle.textContent = `Animations: ${animationsEnabled ? 'ON' : 'OFF'}`;
@@ -86,6 +87,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (liveStandingsInterval) {
             clearInterval(liveStandingsInterval);
             liveStandingsInterval = null;
+        }
+
+        if (eventRefreshController) {
+            eventRefreshController(target === 'events');
         }
 
         if (target === 'live') {
@@ -758,6 +763,7 @@ scoreItem.appendChild(eventMetrics);
         let previousEvents = [];
         let selectedEventIndex = 0;
         let scoreRequestId = 0;
+        let selectedGameSessionId = null;
 
         // Team IDs are matched to your existing image filenames.
         const teamIcons = {
@@ -923,6 +929,7 @@ scoreItem.appendChild(eventMetrics);
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'game-order-button';
+                button.dataset.sessionId = String(game.id);
                 button.disabled = !scoreGame;
                 button.title = scoreGame
                     ? `View ${game.game_type} scores`
@@ -1383,7 +1390,10 @@ scoreItem.appendChild(eventMetrics);
         }
 
         
-        async function renderEvent(event) {
+        async function renderEvent(event, preserveSelection = false) {
+            if (!preserveSelection) {
+                selectedGameSessionId = null;
+            }
             const requestId = ++scoreRequestId;
             const eventId = getEventId(event);
 
@@ -1467,6 +1477,7 @@ scoreItem.appendChild(eventMetrics);
                         activeGameButton.classList.remove('is-selected');
                         activeGameButton = null;
                     }
+                    selectedGameSessionId = null;
 
                     // Restore overall Team Standings.
                     const overallTeamStandingsSection =
@@ -1542,6 +1553,8 @@ scoreItem.appendChild(eventMetrics);
                     event.games,
                     scoreData.games,
                     (game, button) => {
+                        selectedGameSessionId = String(game.session_id);
+
                         // Update the Game Information card.
                         const selectedEventGame = event.games.find(
                             eventGame => String(eventGame.id) === String(game.session_id)
@@ -1587,6 +1600,22 @@ scoreItem.appendChild(eventMetrics);
 
                 // Update Game Order with the available game scores.
                 gameOrderSection.replaceWith(updatedGameOrder);
+
+                // Restore the previously selected game after a live refresh.
+                if (preserveSelection && selectedGameSessionId) {
+                    const matchingButton = Array.from(
+                        updatedGameOrder.querySelectorAll('.game-order-button')
+                    ).find(button =>
+                        button.dataset.sessionId === selectedGameSessionId
+                    );
+
+                    if (matchingButton && !matchingButton.disabled) {
+                        matchingButton.click();
+                    } else {
+                        // If the selected game is no longer available, return to overall scores.
+                        selectedGameSessionId = null;
+                    }
+                }
 
             } catch (error) {
                 console.error('Unable to load historical scores:', error);

@@ -1197,12 +1197,7 @@ scoreItem.appendChild(eventMetrics);
             const header = document.createElement('div');
             header.className = 'selected-game-header';
 
-            const gameName = String(game.game_type || 'Game')
-                .replace(/_/g, ' ')
-                .replace(/\b\w/g, letter => letter.toUpperCase());
-
             const heading = document.createElement('h3');
-            heading.textContent = `🎮 Game: ${gameName}`;
 
             const backButton = document.createElement('button');
             backButton.type = 'button';
@@ -1213,19 +1208,33 @@ scoreItem.appendChild(eventMetrics);
             header.appendChild(heading);
             header.appendChild(backButton);
 
-            section.appendChild(header);
-
             const multiplierBox = document.createElement('div');
             multiplierBox.className = 'selected-game-multiplier';
 
-            const multiplier = Number(game.multiplier ?? 1);
-
-            multiplierBox.textContent =
-                `${multiplier.toLocaleString(undefined, {
-                    maximumFractionDigits: 2
-                })}x`;
-
+            section.appendChild(header);
             section.appendChild(multiplierBox);
+
+            section.updateGame = function (selectedGame) {
+                if (selectedGame) {
+                    const gameName = String(selectedGame.game_type || 'Game')
+                        .replace(/_/g, ' ')
+                        .replace(/\b\w/g, letter => letter.toUpperCase());
+
+                    heading.textContent = `🎮 Game: ${gameName}`;
+
+                    const multiplier = Number(selectedGame.multiplier ?? 1);
+
+                    multiplierBox.textContent =
+                        `${multiplier.toLocaleString(undefined, {
+                            maximumFractionDigits: 2
+                        })}x`;
+                } else {
+                    heading.textContent = '🎮 Game: None';
+                    multiplierBox.textContent = 'None';
+                }
+            };
+
+            section.updateGame(game);
 
             return section;
         }
@@ -1408,6 +1417,39 @@ scoreItem.appendChild(eventMetrics);
 
             rightColumn.appendChild(gameOrderSection);
 
+            // Persistent selected-game information.
+            const gameSection = createGameScoreSection(
+                null,
+                () => {
+                    if (activeGameButton) {
+                        activeGameButton.classList.remove('is-selected');
+                        activeGameButton = null;
+                    }
+
+                    // Restore overall Team Standings.
+                    const overallTeamStandingsSection =
+                        createTeamStandingsSection(event, scoreData);
+
+                    activeTeamStandingsSection.replaceWith(
+                        overallTeamStandingsSection
+                    );
+
+                    activeTeamStandingsSection = overallTeamStandingsSection;
+
+                    // Reset Game Information.
+                    gameInformationSection.updateSelectedGame(event.games?.[0]);
+
+                    // Reset the persistent game header and multiplier.
+                    gameSection.updateGame(null);
+
+                    // Restore the overall Player Leaderboard.
+                    activeScoreView.replaceWith(scoresSection);
+                    activeScoreView = scoresSection;
+                }
+            );
+
+            rightColumn.appendChild(gameSection);
+
             // Display a loading message while scores are retrieved.
             rightColumn.appendChild(loadingSection);
 
@@ -1483,37 +1525,9 @@ scoreItem.appendChild(eventMetrics);
 
                         activeTeamStandingsSection.replaceWith(gameTeamStandingsSection);
                         activeTeamStandingsSection = gameTeamStandingsSection;
-
-                        // Create the selected-game title, multiplier, and Back button.
-                        const gameSection = createGameScoreSection(
-                            game,
-                            () => {
-                                if (activeGameButton) {
-                                    activeGameButton.classList.remove('is-selected');
-                                    activeGameButton = null;
-                                }
-
-                                // Restore overall Team Standings.
-                                const overallTeamStandingsSection =
-                                    createTeamStandingsSection(event, scoreData);
-
-                                activeTeamStandingsSection.replaceWith(
-                                    overallTeamStandingsSection
-                                );
-
-                                activeTeamStandingsSection = overallTeamStandingsSection;
-
-                                // Remove the selected-game header.
-                                gameSection.remove();
-
-                                // Restore the overall Player Leaderboard.
-                                activeScoreView.replaceWith(scoresSection);
-                                activeScoreView = scoresSection;
-                            }
-                        );
-
-                        // Put the selected-game header between Game Order and Player Leaderboard.
-                        activeScoreView.before(gameSection);
+                        
+                        // Update the persistent selected-game information.
+                        gameSection.updateGame(game);
 
                         // Update the Player Leaderboard with this game's scores.
                         const gameLeaderboard = createHistoricalScoresSection({

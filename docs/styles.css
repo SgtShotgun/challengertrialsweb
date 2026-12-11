@@ -4472,3 +4472,74 @@ body.no-animations #player-modal .score-item {
         transition: none;
     }
 }
+
+/* HOMEPAGE FEATURED EVENT DETAILS */
+
+.home-featured-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+#home-featured-title {
+    margin: 0;
+    color: #ffffff;
+    font-size: clamp(1.5rem, 3vw, 2.2rem);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+#home-featured-date {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    padding: 6px 12px;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    border-radius: 20px;
+    background: rgba(212, 175, 55, 0.10);
+    color: #e3c66b;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+}
+
+.home-featured-winner {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 4px;
+    padding: 10px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.home-featured-winner[hidden] {
+    display: none;
+}
+
+#home-featured-winner-icon {
+    width: 42px;
+    height: 42px;
+    object-fit: contain;
+    flex-shrink: 0;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.4));
+}
+
+#home-featured-winner-name {
+    color: #ffffff;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+@media (max-width: 600px) {
+    .home-featured-content {
+        gap: 10px;
+    }
+
+    #home-featured-winner-icon {
+        width: 36px;
+        height: 36px;
+    }
+}

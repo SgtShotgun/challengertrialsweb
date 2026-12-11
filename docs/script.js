@@ -1234,7 +1234,7 @@ scoreItem.appendChild(eventMetrics);
             section.className = 'event-detail-section';
 
             const heading = document.createElement('h3');
-            heading.textContent = '📊 Historical Scores';
+            heading.textContent = '👤 Player Leaderboard';
             section.appendChild(heading);
 
             const grid = document.createElement('div');
@@ -1319,20 +1319,18 @@ scoreItem.appendChild(eventMetrics);
             }
 
             grid.appendChild(
-                createScorePanel('🏆 Team Standings', scoreData.teams, 'team')
-            );
-
-            grid.appendChild(
-                createScorePanel('👤 Player Standings', scoreData.players, 'player')
+                createScorePanel(
+                    '👤 Player Leaderboard',
+                    scoreData.players,
+                    'player'
+                )
             );
 
             section.appendChild(grid);
 
             const note = document.createElement('p');
             note.className = 'historical-score-note';
-            note.textContent =
-                'Team standings include game multipliers and staff adjustments. ' +
-                'Player standings use unmultiplied points.';
+            note.textContent = 'Player standings use unmultiplied points.';
 
             section.appendChild(note);
 
@@ -1363,13 +1361,24 @@ scoreItem.appendChild(eventMetrics);
 
             detailInfo.innerHTML = '';
 
+            // Main two-column event layout.
+            const eventLayout = document.createElement('div');
+            eventLayout.className = 'event-detail-grid';
+
+            const leftColumn = document.createElement('div');
+            leftColumn.className = 'event-detail-left';
+
+            const rightColumn = document.createElement('div');
+            rightColumn.className = 'event-detail-right';
+
+            // Team standings go on the left.
             const teamStandingsLoading = document.createElement('section');
             teamStandingsLoading.className = 'event-detail-section';
             teamStandingsLoading.innerHTML =
                 '<h3>🏆 Team Standings</h3>' +
                 '<p class="no-data">Loading team standings...</p>';
 
-            detailInfo.appendChild(teamStandingsLoading);
+            leftColumn.appendChild(teamStandingsLoading);
 
             // Display a loading message while scores are retrieved.
             const loadingSection = document.createElement('section');
@@ -1388,7 +1397,7 @@ scoreItem.appendChild(eventMetrics);
             const gameInformationSection =
                 createGameInformationSection(event.games?.[0]);
 
-            detailInfo.appendChild(gameInformationSection);
+            rightColumn.appendChild(gameInformationSection);
 
             const gameOrderSection = createGameOrderSection(
                 event.games,
@@ -1396,10 +1405,16 @@ scoreItem.appendChild(eventMetrics);
                 () => {}
             );
 
-            detailInfo.appendChild(gameOrderSection);
+            rightColumn.appendChild(gameOrderSection);
 
             // Display a loading message while scores are retrieved.
-            detailInfo.appendChild(loadingSection);
+            rightColumn.appendChild(loadingSection);
+
+            // Add both columns to the event layout.
+            eventLayout.appendChild(leftColumn);
+            eventLayout.appendChild(rightColumn);
+
+            detailInfo.appendChild(eventLayout);
 
             updateEventNavigation();
 

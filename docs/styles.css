@@ -3763,3 +3763,40 @@ body.no-animations #player-modal .score-item {
 .events-livestream-section .stream-container {
     margin-top: 20px;
 }
+
+/* Events tab two-column layout */
+
+.event-detail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 30px;
+    align-items: start;
+}
+
+.event-detail-left,
+.event-detail-right {
+    min-width: 0;
+}
+
+.event-detail-left,
+.event-detail-right {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* Player leaderboard */
+
+.event-detail-right .historical-score-list {
+    max-height: 500px;
+    overflow-y: auto;
+    padding-right: 8px;
+}
+
+/* Mobile layout */
+
+@media (max-width: 800px) {
+    .event-detail-grid {
+        grid-template-columns: 1fr;
+    }
+}

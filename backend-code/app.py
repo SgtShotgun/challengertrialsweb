@@ -88,6 +88,10 @@ def get_current_event():
 
         event = database.fetch_current_event(conn)
 
+        system_state = database.fetch_event_settings(conn)
+
+        event["system_state"] = system_state
+
         if event is None:
             return jsonify({
                 "error": "No canonical event found"

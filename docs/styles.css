@@ -3641,7 +3641,7 @@ body.no-animations #player-modal .score-item {
 .event-game-card {
     width: 100%;
     max-width: none;
-    min-height: 220px;
+    min-height: 280px;
     box-sizing: border-box;
     cursor: pointer;
 }

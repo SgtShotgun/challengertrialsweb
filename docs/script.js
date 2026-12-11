@@ -109,6 +109,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const modal = document.getElementById('game-modal');
         const modalTitle = document.getElementById('modal-title');
         const modalIcon = document.getElementById('modal-icon');
+        const modalIconRight = document.getElementById('modal-icon-right');
         const modalDesc = document.getElementById('modal-description');
         const closeBtn = document.querySelector('.close-modal');
         const gameCards = document.querySelectorAll('.game-card');
@@ -163,8 +164,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     modalDesc.innerHTML = descriptions[gameKey];
                     
                     const iconSrc = card.querySelector('.game-card-icon').src;
+
                     modalIcon.src = iconSrc;
                     modalIcon.alt = `${modalTitle.textContent} Icon`;
+
+                    modalIconRight.src = iconSrc;
+                    modalIconRight.alt = `${modalTitle.textContent} Icon`;
                     
                     galleryImages.forEach((img, index) => {
                         img.src = `${gameKey}-${index + 1}.png`;

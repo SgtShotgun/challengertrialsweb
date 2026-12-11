@@ -1712,6 +1712,14 @@ footer {
     transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
+.game-order-placeholder {
+    width: 80px;
+    height: 80px;
+    border: 2px dashed rgba(255, 255, 255, 0.25);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.025);
+}
+
 .game-order-button:hover:not(:disabled) {
     border-color: var(--accent-color, #888);
     background: rgba(255, 255, 255, 0.1);
@@ -1777,6 +1785,11 @@ footer {
 
     .game-order-arrow {
         font-size: 1.3rem;
+    }
+    
+    .game-order-placeholder {
+        width: 64px;
+        height: 64px;
     }
 }
 

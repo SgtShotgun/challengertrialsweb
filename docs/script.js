@@ -794,6 +794,89 @@ scoreItem.appendChild(eventMetrics);
             return event.event_id ?? event.id ?? event.active_event_id;
         }
 
+        let eventRefreshInterval = null;
+        let eventRefreshInProgress = false;
+        let eventsTabVisible = false;
+
+        function stopEventRefresh() {
+            if (eventRefreshInterval) {
+                clearInterval(eventRefreshInterval);
+                eventRefreshInterval = null;
+            }
+        }
+
+        async function refreshActiveEvent() {
+            if (eventRefreshInProgress || !eventsTabVisible) return;
+
+            const selectedEvent = previousEvents[selectedEventIndex];
+
+            // Only refresh the current event.
+            if (!selectedEvent?.is_current) return;
+
+            eventRefreshInProgress = true;
+
+            try {
+                const response = await fetch(
+                    `${API_BASE}/event/current`,
+                    { cache: 'no-store' }
+                );
+
+                if (!response.ok) return;
+
+                const latestEvent = await response.json();
+
+                const latestId = getEventId(latestEvent);
+                const activeId = latestEvent.system_state?.active_event_id;
+
+                // Only refresh if this event is actually running.
+                if (
+                    !activeId ||
+                    String(activeId) !== String(latestId) ||
+                    String(latestId) !== String(getEventId(selectedEvent))
+                ) {
+                    return;
+                }
+
+                // Make sure the visitor hasn't selected another event.
+                if (
+                    !eventsTabVisible ||
+                    !previousEvents[selectedEventIndex]?.is_current
+                ) {
+                    return;
+                }
+
+                latestEvent.is_current = true;
+
+                previousEvents[selectedEventIndex] = latestEvent;
+
+                await renderEvent(latestEvent, true);
+
+            } catch (error) {
+                console.error('Unable to refresh current event:', error);
+            } finally {
+                eventRefreshInProgress = false;
+            }
+        }
+
+        eventRefreshController = (shouldRun) => {
+            eventsTabVisible = shouldRun;
+
+            const selectedEvent = previousEvents[selectedEventIndex];
+
+            if (!shouldRun || !selectedEvent?.is_current) {
+                stopEventRefresh();
+                return;
+            }
+
+            if (!eventRefreshInterval) {
+                refreshActiveEvent();
+                eventRefreshInterval = setInterval(
+                    refreshActiveEvent,
+                    10000
+                );
+            }
+        };
+
         function getEventTitle(event) {
             return event.plain_display_name
                 || event.display_name
@@ -1725,6 +1808,8 @@ scoreItem.appendChild(eventMetrics);
 
                 renderEvent(previousEvents[selectedEventIndex]);
 
+                eventRefreshController(eventsTabVisible);
+
             } catch (error) {
                 console.error('Unable to load event history:', error);
 
@@ -1746,6 +1831,7 @@ scoreItem.appendChild(eventMetrics);
             selectedEventIndex = Number(eventSelect.value);
 
             if (previousEvents[selectedEventIndex]) {
+                eventRefreshController(true);
                 renderEvent(previousEvents[selectedEventIndex]);
             }
         });
@@ -1754,6 +1840,7 @@ scoreItem.appendChild(eventMetrics);
         newerBtn.addEventListener('click', () => {
             if (selectedEventIndex > 0) {
                 selectedEventIndex--;
+                eventRefreshController(true);
                 renderEvent(previousEvents[selectedEventIndex]);
             }
         });
@@ -1762,6 +1849,7 @@ scoreItem.appendChild(eventMetrics);
         olderBtn.addEventListener('click', () => {
             if (selectedEventIndex < previousEvents.length - 1) {
                 selectedEventIndex++;
+                eventRefreshController(true);
                 renderEvent(previousEvents[selectedEventIndex]);
             }
         });

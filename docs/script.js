@@ -839,7 +839,12 @@ scoreItem.appendChild(eventMetrics);
             return section;
         }
 
-        function createGameOrderSection(games, scoreGames, onGameClick) {
+        function createGameOrderSection(
+            games,
+            scoreGames,
+            onGameClick,
+            maxGames = null
+        ) {
             const section = document.createElement('section');
             section.className = 'event-detail-section';
 
@@ -865,9 +870,35 @@ scoreItem.appendChild(eventMetrics);
                 ])
             );
 
-            let displayedGames = 0;
+            
+            const totalSlots = Number.isInteger(Number(maxGames))
+                ? Math.max(Number(maxGames) + 1, games.length)
+                : games.length;
 
-            games.forEach((game, index) => {
+            for (let index = 0; index < totalSlots; index++) {
+                const game = games[index];
+
+                if (index > 0) {
+                    const arrow = document.createElement('span');
+                    arrow.className = 'game-order-arrow';
+                    arrow.textContent = '→';
+                    arrow.setAttribute('aria-hidden', 'true');
+                    flow.appendChild(arrow);
+                }
+
+                // Empty placeholder for a game that has not started.
+                if (!game) {
+                    const placeholder = document.createElement('div');
+                    placeholder.className = 'game-order-placeholder';
+                    placeholder.setAttribute(
+                        'aria-label',
+                        `Game ${index + 1} has not started`
+                    );
+
+                    flow.appendChild(placeholder);
+                    continue;
+                }
+
                 const gameKey = String(game.game_type || '')
                     .trim()
                     .toLowerCase()
@@ -876,19 +907,18 @@ scoreItem.appendChild(eventMetrics);
                 const iconFile = gameIcons[gameKey];
 
                 if (!iconFile) {
-                    console.warn('No icon mapped for game type:', game.game_type);
-                    return;
+                    console.warn(
+                        'No icon mapped for game type:',
+                        game.game_type
+                    );
+
+                    const placeholder = document.createElement('div');
+                    placeholder.className = 'game-order-placeholder';
+                    flow.appendChild(placeholder);
+                    continue;
                 }
 
                 const scoreGame = scoreGamesById.get(String(game.id));
-
-                if (displayedGames > 0) {
-                    const arrow = document.createElement('span');
-                    arrow.className = 'game-order-arrow';
-                    arrow.textContent = '→';
-                    arrow.setAttribute('aria-hidden', 'true');
-                    flow.appendChild(arrow);
-                }
 
                 const button = document.createElement('button');
                 button.type = 'button';
@@ -916,15 +946,6 @@ scoreItem.appendChild(eventMetrics);
                 }
 
                 flow.appendChild(button);
-                displayedGames++;
-            });
-
-            if (displayedGames === 0) {
-                const message = document.createElement('p');
-                message.className = 'no-data';
-                message.textContent = 'Game icons are not available for this event.';
-                section.appendChild(message);
-                return section;
             }
 
             section.appendChild(flow);
@@ -1366,7 +1387,9 @@ scoreItem.appendChild(eventMetrics);
             const requestId = ++scoreRequestId;
             const eventId = getEventId(event);
 
-            detailTag.textContent = getEventDate(event);
+            detailTag.textContent = event.is_current
+                ? `CURRENT EVENT • ${getEventDate(event)}`
+                : getEventDate(event);
             detailTitle.textContent = getEventTitle(event);
 
             detailInfo.innerHTML = '';
@@ -1412,7 +1435,10 @@ scoreItem.appendChild(eventMetrics);
             const gameOrderSection = createGameOrderSection(
                 event.games,
                 [],
-                () => {}
+                () => {},
+                event.is_current
+                    ? event.system_state?.max_games
+                    : null
             );
 
             rightColumn.appendChild(gameOrderSection);
@@ -1553,7 +1579,10 @@ scoreItem.appendChild(eventMetrics);
 
                         activeScoreView.replaceWith(gameLeaderboard);
                         activeScoreView = gameLeaderboard;
-                    }
+                    },
+                    event.is_current
+                        ? event.system_state?.max_games
+                        : null
                 );
 
                 // Update Game Order with the available game scores.
@@ -1581,27 +1610,41 @@ scoreItem.appendChild(eventMetrics);
             }
         }
     
+        
         async function loadEvents() {
             detailInfo.innerHTML =
                 '<p class="no-data">Loading events...</p>';
 
             try {
-                const response = await fetch(
-                    `${API_BASE}/events/previous`,
-                    { cache: 'no-store' }
-                );
+                const [currentResponse, previousResponse] = await Promise.all([
+                    fetch(`${API_BASE}/event/current`, { cache: 'no-store' }),
+                    fetch(`${API_BASE}/events/previous`, { cache: 'no-store' })
+                ]);
 
-                if (!response.ok) {
+                let currentEvent = null;
+
+                if (currentResponse.ok) {
+                    currentEvent = await currentResponse.json();
+                    currentEvent.is_current = true;
+                }
+
+                if (!previousResponse.ok) {
                     throw new Error(
-                        `Event API returned ${response.status}`
+                        `Event API returned ${previousResponse.status}`
                     );
                 }
 
-                const data = await response.json();
+                const previousData = await previousResponse.json();
 
-                previousEvents = Array.isArray(data)
-                    ? data
-                    : data.events || [];
+                const completedEvents = Array.isArray(previousData)
+                    ? previousData
+                    : previousData.events || [];
+
+                previousEvents = [
+                    ...(currentEvent ? [currentEvent] : []),
+                    ...completedEvents
+                ];
+
 
                 // Sort newest to oldest.
                 previousEvents.sort((a, b) => {
@@ -1641,8 +1684,9 @@ scoreItem.appendChild(eventMetrics);
                     const option = document.createElement('option');
 
                     option.value = String(index);
-                    option.textContent =
-                        `${getEventTitle(event)} — ${getEventDate(event)}`;
+                    option.textContent = event.is_current
+                        ? `${getEventTitle(event)} — ${getEventDate(event)} (Current)`
+                        : `${getEventTitle(event)} — ${getEventDate(event)}`;
 
                     eventSelect.appendChild(option);
                 });

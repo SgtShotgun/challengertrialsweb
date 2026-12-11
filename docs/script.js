@@ -1192,7 +1192,17 @@ scoreItem.appendChild(eventMetrics);
 
         function createGameScoreSection(game, onBack) {
             const section = document.createElement('section');
-            section.className = 'event-detail-section';
+            section.className = 'event-detail-section game-score-section';
+
+            const header = document.createElement('div');
+            header.className = 'selected-game-header';
+
+            const gameName = String(game.game_type || 'Game')
+                .replace(/_/g, ' ')
+                .replace(/\b\w/g, letter => letter.toUpperCase());
+
+            const heading = document.createElement('h3');
+            heading.textContent = `🎮 Game: ${gameName}`;
 
             const backButton = document.createElement('button');
             backButton.type = 'button';
@@ -1200,31 +1210,22 @@ scoreItem.appendChild(eventMetrics);
             backButton.textContent = '← Back to Event Standings';
             backButton.addEventListener('click', onBack);
 
-            section.appendChild(backButton);
+            header.appendChild(heading);
+            header.appendChild(backButton);
 
-            const gameName = String(game.game_type || 'Game')
-                .replace(/_/g, ' ')
-                .replace(/\b\w/g, letter => letter.toUpperCase());
+            section.appendChild(header);
 
-            const heading = document.createElement('h3');
-            heading.textContent = `🎮 ${gameName} Scores`;
-            section.appendChild(heading);
+            const multiplierBox = document.createElement('div');
+            multiplierBox.className = 'selected-game-multiplier';
 
-            const multiplier = document.createElement('p');
-            multiplier.className = 'historical-score-note';
-            multiplier.textContent =
-                `Game multiplier: ${Number(game.multiplier ?? 1)}x`;
+            const multiplier = Number(game.multiplier ?? 1);
 
-            section.appendChild(multiplier);
+            multiplierBox.textContent =
+                `${multiplier.toLocaleString(undefined, {
+                    maximumFractionDigits: 2
+                })}x`;
 
-            section.appendChild(
-                createHistoricalScoresSection(
-                    {
-                        teams: game.teams,
-                        players: game.players
-                    }
-                )
-            );
+            section.appendChild(multiplierBox);
 
             return section;
         }
@@ -1437,10 +1438,10 @@ scoreItem.appendChild(eventMetrics);
                     return;
                 }
 
-                const teamStandingsSection =
+                let activeTeamStandingsSection =
                     createTeamStandingsSection(event, scoreData);
 
-                teamStandingsLoading.replaceWith(teamStandingsSection);
+                teamStandingsLoading.replaceWith(activeTeamStandingsSection);
 
                 const scoresSection =
                     createHistoricalScoresSection(scoreData);
@@ -1456,23 +1457,34 @@ scoreItem.appendChild(eventMetrics);
                     event.games,
                     scoreData.games,
                     (game, button) => {
-                        // Update Game Information to show the selected game.
+                        // Update the Game Information card.
                         const selectedEventGame = event.games.find(
                             eventGame => String(eventGame.id) === String(game.session_id)
                         );
 
                         gameInformationSection.updateSelectedGame(selectedEventGame);
-                        // Remove the highlight from the previously selected game.
+
+                        // Remove the previous game selection highlight.
                         if (activeGameButton) {
                             activeGameButton.classList.remove('is-selected');
                         }
 
-                        // Highlight the newly selected game.
                         button.classList.add('is-selected');
                         activeGameButton = button;
 
-                        // Create the selected game's score view.
-                        // Create the selected game's score view.
+                        // Update Team Standings with this game's scores.
+                        const gameTeamStandingsSection = createTeamStandingsSection(
+                            event,
+                            {
+                                teams: game.teams,
+                                players: game.players
+                            }
+                        );
+
+                        activeTeamStandingsSection.replaceWith(gameTeamStandingsSection);
+                        activeTeamStandingsSection = gameTeamStandingsSection;
+
+                        // Create the selected-game title, multiplier, and Back button.
                         const gameSection = createGameScoreSection(
                             game,
                             () => {
@@ -1480,15 +1492,36 @@ scoreItem.appendChild(eventMetrics);
                                     activeGameButton.classList.remove('is-selected');
                                     activeGameButton = null;
                                 }
-                                // Return to the event's overall standings.
+
+                                // Restore overall Team Standings.
+                                const overallTeamStandingsSection =
+                                    createTeamStandingsSection(event, scoreData);
+
+                                activeTeamStandingsSection.replaceWith(
+                                    overallTeamStandingsSection
+                                );
+
+                                activeTeamStandingsSection = overallTeamStandingsSection;
+
+                                // Remove the selected-game header.
+                                gameSection.remove();
+
+                                // Restore the overall Player Leaderboard.
                                 activeScoreView.replaceWith(scoresSection);
                                 activeScoreView = scoresSection;
                             }
                         );
 
-                        // Replace only the score display, not Game Order.
-                        activeScoreView.replaceWith(gameSection);
-                        activeScoreView = gameSection;
+                        // Put the selected-game header between Game Order and Player Leaderboard.
+                        activeScoreView.before(gameSection);
+
+                        // Update the Player Leaderboard with this game's scores.
+                        const gameLeaderboard = createHistoricalScoresSection({
+                            players: game.players
+                        });
+
+                        activeScoreView.replaceWith(gameLeaderboard);
+                        activeScoreView = gameLeaderboard;
                     }
                 );
 

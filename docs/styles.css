@@ -3915,3 +3915,43 @@ body.no-animations #player-modal .score-item {
     opacity: 0.65;
     text-align: right;
 }
+/* Selected game header */
+
+.selected-game-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.selected-game-header h3 {
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.selected-game-header .game-score-back {
+    margin: 0;
+}
+
+.selected-game-multiplier {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 90px;
+    margin-bottom: 18px;
+    box-sizing: border-box;
+    border: 1px solid rgba(255, 204, 0, 0.35);
+    border-radius: 12px;
+    background: linear-gradient(
+        135deg,
+        rgba(255, 204, 0, 0.16),
+        rgba(255, 204, 0, 0.04)
+    );
+    color: var(--gold);
+    font-size: 2.5rem;
+    font-weight: 800;
+    text-shadow: 0 0 14px rgba(255, 204, 0, 0.25);
+}

@@ -3633,13 +3633,16 @@ body.no-animations #player-modal .score-item {
 
 .game-information-card-container {
     display: flex;
-    justify-content: flex-start;
+    justify-content: stretch;
+    width: 100%;
     margin-top: 15px;
 }
 
 .event-game-card {
-    width: min(100%, 320px);
-    min-height: 165px;
+    width: 100%;
+    max-width: none;
+    min-height: 220px;
+    box-sizing: border-box;
     cursor: pointer;
 }
 
@@ -3664,21 +3667,33 @@ body.no-animations #player-modal .score-item {
 .event-team-standings-list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 16px;
 }
 
 .event-team-standing-card {
-    padding: 12px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 10px;
+    padding: 16px;
+    background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.065),
+        rgba(255, 255, 255, 0.025)
+    );
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 12px;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.event-team-standing-card:hover {
+    background: rgba(255, 255, 255, 0.075);
+    border-color: rgba(255, 204, 0, 0.4);
 }
 
 .event-team-standing-header {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .event-team-icon-wrapper {
@@ -3686,15 +3701,15 @@ body.no-animations #player-modal .score-item {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 42px;
-    height: 42px;
-    flex: 0 0 42px;
+    width: 46px;
+    height: 46px;
+    flex: 0 0 46px;
 }
 
 .event-team-icon-wrapper .historical-team-icon {
     display: block;
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     object-fit: contain;
 }
 
@@ -3712,43 +3727,62 @@ body.no-animations #player-modal .score-item {
     pointer-events: none;
 }
 
+.event-team-standing-header .historical-team-name {
+    min-width: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #fff;
+}
+
 .event-team-total-score {
     margin-left: auto;
-    font-weight: bold;
+    padding: 5px 11px;
+    border-radius: 8px;
+    background: rgba(255, 204, 0, 0.1);
     color: var(--gold);
+    font-size: 1rem;
+    font-weight: 700;
+    white-space: nowrap;
 }
 
 .event-team-player-list {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 9px;
 }
 
 .event-team-player-pill {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 5px 10px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    gap: 8px;
+    padding: 6px 11px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 30px;
-    background: rgba(0, 0, 0, 0.2);
-    font-size: 0.85rem;
+    background: rgba(0, 0, 0, 0.28);
+    font-size: 0.88rem;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.event-team-player-pill:hover {
+    border-color: rgba(255, 204, 0, 0.4);
+    background: rgba(255, 255, 255, 0.06);
 }
 
 .event-team-player-face {
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
     object-fit: contain;
     image-rendering: pixelated;
 }
 
 .event-team-player-name {
     white-space: nowrap;
+    color: rgba(255, 255, 255, 0.9);
 }
 
 .event-team-player-score {
     color: var(--gold);
-    font-weight: bold;
+    font-weight: 700;
     white-space: nowrap;
 }
 

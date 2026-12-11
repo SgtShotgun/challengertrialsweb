@@ -125,6 +125,18 @@ def fetch_system_state(conn):
     """
     return fetch_one(conn, query)
 
+def fetch_event_settings(conn):
+    query = """
+        SELECT
+            active_event_id,
+            current_game_number,
+            max_games
+        FROM system_state
+        WHERE id = 1
+    """
+
+    return fetch_one(conn, query)
+
 def fetch_active_canonical_event(conn, active_event_id):
     if active_event_id is None:
         return None

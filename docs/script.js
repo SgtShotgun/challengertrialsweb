@@ -1416,11 +1416,27 @@ scoreItem.appendChild(eventMetrics);
             );
 
             rightColumn.appendChild(gameOrderSection);
+            
+            // Shared state used by the persistent Back button and game selection.
+            let scoreData = null;
+            let activeTeamStandingsSection = null;
+            let scoresSection = null;
+            let activeScoreView = null;
+            let activeGameButton = null;
 
             // Persistent selected-game information.
             const gameSection = createGameScoreSection(
                 null,
                 () => {
+                    // Do nothing until the score data has loaded.
+                    if (
+                        !scoreData ||
+                        !activeTeamStandingsSection ||
+                        !scoresSection ||
+                        !activeScoreView
+                    ) {
+                        return;
+                    }
                     if (activeGameButton) {
                         activeGameButton.classList.remove('is-selected');
                         activeGameButton = null;
@@ -1443,8 +1459,10 @@ scoreItem.appendChild(eventMetrics);
                     gameSection.updateGame(null);
 
                     // Restore the overall Player Leaderboard.
-                    activeScoreView.replaceWith(scoresSection);
-                    activeScoreView = scoresSection;
+                    if (activeScoreView !== scoresSection) {
+                        activeScoreView.replaceWith(scoresSection);
+                        activeScoreView = scoresSection;
+                    }
                 }
             );
 
@@ -1473,26 +1491,25 @@ scoreItem.appendChild(eventMetrics);
                     );
                 }
 
-                const scoreData = await response.json();
+                scoreData = await response.json();
 
                 // Ignore results from an event that is no longer selected.
                 if (requestId !== scoreRequestId) {
                     return;
                 }
 
-                let activeTeamStandingsSection =
+                activeTeamStandingsSection =
                     createTeamStandingsSection(event, scoreData);
 
                 teamStandingsLoading.replaceWith(activeTeamStandingsSection);
 
-                const scoresSection =
+                scoresSection =
                     createHistoricalScoresSection(scoreData);
 
                 loadingSection.replaceWith(scoresSection);
 
                 // Track whichever score view is currently displayed.
-                let activeScoreView = scoresSection;
-                let activeGameButton = null;
+                activeScoreView = scoresSection;
 
                 // Rebuild Game Order now that game scores are available.
                 const updatedGameOrder = createGameOrderSection(

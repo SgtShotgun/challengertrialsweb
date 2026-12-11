@@ -30,6 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initGameModals();
     initPlayers();
     initPreviousEvents();
+    initHomeFeaturedEvent();
 
     tabs.forEach(tab => {
         tab.addEventListener('click', () => {
@@ -743,6 +744,102 @@ scoreItem.appendChild(eventMetrics);
 
         // Initial database request.
         await loadPlayers();
+    }
+
+    async function initHomeFeaturedEvent() {
+        const API_BASE = 'https://challengertrialsweb.onrender.com';
+
+        const titleElement = document.getElementById('home-featured-title');
+        const dateElement = document.getElementById('home-featured-date');
+        const winnerElement = document.getElementById('home-featured-winner');
+        const winnerIcon = document.getElementById('home-featured-winner-icon');
+        const winnerName = document.getElementById('home-featured-winner-name');
+
+        if (!titleElement || !dateElement) return;
+
+        const teamIcons = {
+            purple: 'purple-pirates.png',
+            blue: 'blue-beacons.png',
+            pink: 'pink-pilots.png',
+            cyan: 'cyan-cyclones.png',
+            aqua: 'aqua-aliens.png',
+            orange: 'orange-owls.png',
+            red: 'red-robots.png',
+            yellow: 'yellow-yetis.png',
+            lime: 'lime-lizards.png',
+            green: 'green-geese.png'
+        };
+
+        try {
+            const response = await fetch(`${API_BASE}/event/current`, {
+                cache: 'no-store'
+            });
+
+            if (!response.ok) {
+                throw new Error(`Event request failed: ${response.status}`);
+            }
+
+            const event = await response.json();
+
+            // Display the event name.
+            titleElement.textContent =
+                event.plain_display_name ||
+                event.display_name ||
+                `Event ${event.id}`;
+
+            // Display the event date.
+            const rawDate =
+                event.event_date ||
+                event.started_at ||
+                event.created_at;
+
+            if (rawDate) {
+                const parsedDate = new Date(rawDate);
+
+                dateElement.textContent = Number.isNaN(parsedDate.getTime())
+                    ? String(rawDate)
+                    : parsedDate.toLocaleDateString();
+            } else {
+                dateElement.textContent = 'Date unavailable';
+            }
+
+            // Display the database-designated winner.
+            const winningTeamId = event.winner_team_id;
+
+            if (winningTeamId && winnerElement && winnerIcon && winnerName) {
+                const normalizedId = String(winningTeamId).toLowerCase();
+
+                const winningTeam = event.teams?.find(team =>
+                    String(team.team_id).toLowerCase() === normalizedId
+                );
+
+                const iconFile = teamIcons[normalizedId];
+
+                if (iconFile) {
+                    winnerIcon.src = iconFile;
+                    winnerIcon.alt = winningTeam?.display_name || normalizedId;
+
+                    winnerName.textContent =
+                        winningTeam?.display_name ||
+                        normalizedId.charAt(0).toUpperCase() + normalizedId.slice(1);
+
+                    winnerElement.hidden = false;
+                }
+            } else if (winnerElement) {
+                winnerElement.hidden = true;
+            }
+
+        } catch (error) {
+            console.error('Unable to load homepage featured event:', error);
+
+            titleElement.textContent = 'Events';
+            dateElement.textContent =
+                'Explore past competitions and event results.';
+            
+            if (winnerElement) {
+                winnerElement.hidden = true;
+            }
+        }
     }
 
     async function initPreviousEvents() {
